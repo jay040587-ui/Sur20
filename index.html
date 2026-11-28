@@ -348,7 +348,7 @@ code{font-size:13px;background:var(--line);padding:1px 5px;border-radius:5px;ove
     <div class="step"><div class="n">1</div><div><b>Choisis la classe et l’élève</b><div class="note">Crée une classe avec le bouton ⋯ en collant la liste des élèves. Dis ensuite simplement le prénom (« Lucas ») ou touche l’élève dans la liste.</div></div></div>
     <div class="step"><div class="n">2</div><div><b>Dicte les points, question par question</b><div class="note">Touche le micro blanc puis dis « 2 », « 1 et demi », « 2 sur 3 », « moins 1 ». « annule » retire la dernière question.</div></div></div>
     <div class="step"><div class="n">3</div><div><b>Termine la copie</b><div class="note">« total » annonce le score, « sur 20 » ou « sur 30 » convertit, « appréciation » enregistre ton commentaire, « valide » enregistre et passe à l’élève suivant.</div></div></div>
-    <div class="step"><div class="n">4</div><div><b>Sur iPhone : la dictée du clavier</b><div class="note">Touche le micro blanc (le clavier s’ouvre), puis le <b>🎤 du clavier</b>, et parle sans t’arrêter : « 2 sur 3 »… « 1 et demi sur 2 »… « total »… « valide ». Chaque phrase est comprise après une courte pause. Touche ailleurs pour fermer le clavier.</div></div></div>
+    <div class="step"><div class="n">4</div><div><b>Sur iPhone : la dictée du clavier</b><div class="note">Touche le micro blanc (le clavier s’ouvre), puis le <b>🎤 du clavier</b>, et parle : « 2 sur 3 »… « 1 et demi sur 2 »… « total ». Dis <b>« appréciation »</b> : l’app passe au cadre du commentaire, retouche le 🎤 du clavier et dicte-le, puis dis <b>« valide »</b> pour enregistrer et passer à l’élève suivant. Pour un QR code audio, touche <b>Enregistrer ma voix</b>.</div></div></div>
     <div class="step"><div class="n">5</div><div><b>Installer sur l’iPhone</b><div class="note">Dans Safari : bouton Partager › <b>Sur l’écran d’accueil</b>.</div></div></div>
   </div>
   <div class="actions"><button class="big" style="width:auto;padding:0 22px" id="bCloseHelp">C’est parti !</button></div>
@@ -691,7 +691,7 @@ function handle(text) {
     case 'target': S.target = fmt(cmd.target); save(); render(); said('Note ramenée sur ' + fmt(cmd.target)); if (S.pointMode) announceTotal(); break;
     case 'total': announceTotal(); break;
     case 'validate': commitMain(cmd.name); break;
-    case 'feedback': startFeedback(); break;
+    case 'feedback': if (kbdMode()) focusFeedbackText(); else startFeedback(); break;
     case 'grade':
       if (S.pointMode) {
         S.items.push({ id: uid(), pts: cmd.score, max: cmd.bareme ?? null });
@@ -1025,7 +1025,10 @@ function renderScoreRight() {
 function renderFeedback() {
   const rec = V.mode === 'fb';
   $('fbRec').className = 'recbtn' + (rec ? ' rec' : '');
-  $('fbRec').innerHTML = (rec ? ICON.stop : ICON.mic) + `<span>${rec ? 'Terminer' : 'Dicter'}</span>`;
+  $('fbRec').innerHTML = (rec ? ICON.stop : ICON.mic) + `<span>${rec ? 'Terminer' : (kbdMode() ? 'Enregistrer ma voix' : 'Dicter')}</span>`;
+  $('fbText').placeholder = kbdMode()
+    ? 'Touche ici puis le 🎤 du clavier pour dicter ton commentaire. Dis « valide » à la fin pour enregistrer la copie. Pour le QR code, enregistre ta voix avec le bouton à gauche.'
+    : 'Dis « appréciation » ou touche le bouton, puis parle librement : ta voix est enregistrée (pour le QR code) et transcrite. Tu peux aussi écrire ici.';
   if (document.activeElement !== $('fbText')) $('fbText').value = S.pending.feedback;
   $('fbPlay').hidden = !S.pending.audioKey;
   $('fbRaw').hidden = !S.pending.raw || S.pending.raw === S.pending.feedback;
@@ -1122,7 +1125,7 @@ $('kbd').addEventListener('blur', () => { processKbd(true); renderVoice(); });
 $('kbdForm').onsubmit = e => { e.preventDefault(); unlockTTS(); processKbd(true); };
 $('chips').onclick = e => {
   const b = e.target.closest('[data-act]'); if (!b) return; unlockTTS();
-  ({ undo: undoLast, total: announceTotal, sur20: () => { S.target = '20'; save(); render(); announceTotal(); }, fb: startFeedback, valide: () => commitMain() })[b.dataset.act]();
+  ({ undo: undoLast, total: announceTotal, sur20: () => { S.target = '20'; save(); render(); announceTotal(); }, fb: () => kbdMode() ? focusFeedbackText() : startFeedback(), valide: () => commitMain() })[b.dataset.act]();
 };
 $('swCont').onchange = e => { S.settings.continuous = e.target.checked; save(); };
 $('mPoint').onclick = () => { S.pointMode = true; save(); $('leftScore').innerHTML = ''; render(); };
@@ -1133,7 +1136,29 @@ $('bClassMenu').onclick = () => openClass(currentClass());
 $('leftScore').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) { S.items.splice(+d.dataset.del, 1); save(); render(); } });
 $('rightScore').addEventListener('click', e => { const t = e.target.closest('[data-tg]'); if (t) { S.target = t.dataset.tg; save(); render(); } });
 $('fbRec').onclick = () => V.mode === 'fb' ? finishFeedback() : startFeedback();
-$('fbText').oninput = e => { S.pending.feedback = e.target.value; save(); renderVoice(); };
+/* Mode clavier : on dicte le commentaire dans le cadre ; « valide » à la fin enregistre la copie,
+   « fin de l'appréciation » / « terminé » revient aux commandes. */
+function focusFeedbackText() {
+  const t = $('fbText');
+  t.focus();
+  try { t.setSelectionRange(t.value.length, t.value.length); } catch (_) {}
+  t.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  said('Appréciation : touche le 🎤 du clavier et dicte ton commentaire. Dis « valide » à la fin.');
+}
+let fbTimer = null;
+function checkFeedbackEnd() {
+  const t = $('fbText');
+  const m = t.value.match(/[\s,.;!?]*(valide[rz]?(?: la copie)?|copie suivante|fin de l[’']appréciation|terminée?)[\s.!?]*$/i);
+  if (!m) return;
+  t.value = t.value.slice(0, m.index).trim();
+  S.pending.feedback = t.value; save();
+  if (/valide|suivante/i.test(m[1])) { t.blur(); commitMain(); setTimeout(() => $('kbd').focus(), 150); }
+  else { $('kbd').focus(); said('Retour aux commandes'); }
+}
+$('fbText').oninput = e => {
+  S.pending.feedback = e.target.value; save(); renderVoice();
+  clearTimeout(fbTimer); fbTimer = setTimeout(checkFeedbackEnd, 1300);
+};
 $('fbPlay').onclick = () => S.pending.audioKey && playKey(S.pending.audioKey);
 $('fbRaw').onclick = () => { S.pending.feedback = S.pending.raw; save(); renderFeedback(); };
 $('fbClear').onclick = () => { if (S.pending.audioKey) idbDel(S.pending.audioKey).catch(() => {}); S.pending = { feedback: '', raw: '', audioKey: null }; save(); render(); };
