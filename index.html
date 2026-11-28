@@ -99,6 +99,7 @@ progress{width:100%;height:8px;accent-color:var(--a)}
 .kbd input{flex:1;height:46px;border-radius:14px;border:0;padding:0 14px;background:rgba(255,255,255,.92);color:#1E2433;font-size:17px}
 .kbd button{height:46px;border-radius:14px;border:0;padding:0 14px;background:rgba(0,0,0,.2);color:#fff;font-weight:700}
 .chips{display:grid;gap:8px;margin-top:10px}
+.chipq{display:inline-block;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--a) 12%,transparent);color:var(--ink);margin:2px 0}
 .chiprow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .chiprow b{font-size:12px;opacity:.85;min-width:84px;text-transform:uppercase;letter-spacing:.04em}
 .chip{border:0;border-radius:999px;padding:6px 11px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
@@ -126,9 +127,9 @@ button.chip{background:rgba(255,255,255,.32);font-weight:600}
 .inp{height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;padding:0 12px;font-size:17px}
 .ring{position:relative;width:180px;height:180px;margin:0 auto}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring .val{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.ring .val b{font-size:46px;font-weight:900;line-height:1}
-.ring .val span{color:var(--muted);font-size:14px}
+.ring .rv{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .rv b{font-size:46px;font-weight:900;line-height:1}
+.ring .rv span{color:var(--muted);font-size:14px}
 .targets{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .tbtn{height:36px;min-width:46px;border-radius:10px;border:1px solid var(--line);background:transparent;font-weight:700}
 .tbtn.on{background:var(--a);color:#fff;border-color:var(--a)}
@@ -180,6 +181,46 @@ code{font-size:13px;background:var(--line);padding:1px 5px;border-radius:5px;ove
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,22,30,.9);color:#fff;
   padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center;z-index:9}
 .toast.show{opacity:1}
+
+/* Écran de correction : gros boutons, rien d'autre */
+#focus{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+#focus.open{display:block}
+.fwrap{max-width:620px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 14px)}
+.fhead{display:flex;align-items:center;gap:10px}
+.fbtn{height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.fbtn.on{background:var(--a);color:#fff;border-color:var(--a)}
+.fwho{display:flex;align-items:center;gap:8px}
+.farrow{width:48px;height:56px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:30px;line-height:1;flex:none}
+.farrow:disabled{opacity:.25}
+.fname{font-size:26px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fq{display:flex;align-items:baseline;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center;margin-top:4px}
+.fq .qb{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;border-radius:12px;padding:4px 12px;font-weight:900;font-size:22px}
+.fq b{font-size:20px} .fq span{color:var(--muted);font-size:18px}
+.vals{display:grid;gap:10px}
+.val{height:82px;border-radius:20px;border:2px solid transparent;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.08);
+  font-size:36px;font-weight:900;color:var(--ink);touch-action:manipulation}
+.val:active{transform:scale(.96)}
+.val.on{background:var(--a);color:#fff}
+.val.half{font-size:30px}
+.halfbar{display:flex;justify-content:center}
+.halfbtn{height:56px;padding:0 22px;border-radius:16px;border:2px solid var(--a);background:transparent;color:var(--a);font-size:20px;font-weight:800}
+.halfbtn.on{background:var(--a);color:#fff}
+.mini{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.mini button{min-width:58px;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:13px;line-height:1.1;flex:none}
+.mini button b{display:block;font-size:17px}
+.mini button.cur{outline:3px solid var(--a);outline-offset:1px}
+.mini button.done{background:color-mix(in srgb,var(--a) 14%,var(--card))}
+.ffoot{display:flex;gap:10px;margin-top:auto}
+.ffoot button{flex:1;height:58px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-size:17px;font-weight:700}
+.bigok{height:78px !important;font-size:22px !important;border-radius:22px !important}
+.fsum{display:grid;gap:12px;justify-items:center;text-align:center}
+.fsum .ring{width:200px;height:200px}
+.fsum .ring .rv b{font-size:54px}
+.fsum textarea{min-height:90px;text-align:left}
+.flash-ok{animation:fok .35s} .flash-ko{animation:fko .35s}
+@keyframes fok{50%{background:color-mix(in srgb,var(--ok) 18%,var(--bg))}}
+@keyframes fko{25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
 
 /* Impression */
 #print{display:none}
@@ -240,6 +281,18 @@ code{font-size:13px;background:var(--line);padding:1px 5px;border-radius:5px;ove
           <div id="whoName"></div>
         </div>
         <div class="prog" id="whoProg"></div>
+      </section>
+
+      <section class="card" id="schemeCard">
+        <p class="ctitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Barème de l’évaluation</p>
+        <div class="row">
+          <input id="inpScheme" class="inp" style="flex:1 1 220px" placeholder="ex. 3 2 5 10   ou   Compréhension 5, Grammaire 10" aria-label="Barème" autocomplete="off">
+          <select id="selRecent" class="inp" style="flex:0 1 auto;max-width:100%"></select>
+        </div>
+        <div id="schemePreview" class="small muted" style="margin:8px 0"></div>
+        <div class="row" style="margin-bottom:12px"><span class="lbl">Points par</span>
+          <select id="selPtsStep" class="inp"><option value="0.5">demi-point</option><option value="0.25">quart de point</option><option value="1">point entier</option></select></div>
+        <button class="big" id="bStartFocus" style="height:60px;font-size:19px">▶ Corriger les copies</button>
       </section>
 
       <section class="voice" id="voice">
@@ -380,6 +433,21 @@ code{font-size:13px;background:var(--line);padding:1px 5px;border-radius:5px;ove
   </div>
 </div></dialog>
 
+<div id="focus" aria-label="Correction des copies">
+  <div class="fwrap">
+    <div class="fhead">
+      <button class="fbtn" id="fClose">✕ Quitter</button>
+      <span class="small muted" id="fProg" style="flex:1;text-align:center"></span>
+      <button class="fbtn" id="fMic" aria-label="Dicter">🎙</button>
+    </div>
+    <div class="fwho">
+      <button class="farrow" id="fPrev" aria-label="Élève précédent">‹</button>
+      <div style="flex:1;min-width:0;text-align:center"><div class="fname round" id="fName"></div><div class="small muted" id="fSub"></div></div>
+      <button class="farrow" id="fNext" aria-label="Élève suivant">›</button>
+    </div>
+    <div id="fBody"></div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <div id="print"></div>
 
@@ -400,7 +468,7 @@ const THEMES = [
   { id: 'ardoise', name: 'Ardoise', a: '#3B4D69', b: '#7899B8' }
 ];
 const DEFAULTS = {
-  classes: [], classId: '', evaluation: '', entries: [], pointMode: true,
+  classes: [], classId: '', evaluation: '', entries: [], pointMode: true, scheme: '', schemeStep: 0.5, recentSchemes: [],
   items: [], bareme: '', target: '20', score: '', current: '', copyName: '',
   pending: { feedback: '', raw: '', audioKey: null },
   settings: { theme: 'corail', look: 'auto', step: 0.5, rounding: 'nearest', continuous: true, speak: true, dictation: '',
@@ -443,12 +511,34 @@ function compute(s, b, t) {
   t = t ?? 20; const raw = s / b * t;
   return { s, b, t, raw, r: roundTo(raw) };
 }
-const obtained = () => S.items.reduce((a, i) => a + i.pts, 0);
+/* Barème de l'évaluation : « 3 2 5 10 » ou « Compréhension 5, Grammaire 10 » */
+function parseScheme(text) {
+  const t = String(text || '').trim();
+  if (!t) return [];
+  const items = [];
+  const push = (label, n) => { const max = parseFloat(String(n).replace(',', '.')); if (max > 0) items.push({ label: label.replace(/[:=\-–]\s*$/, '').trim(), max }); };
+  if (/[;+\n]|,\s/.test(t)) {
+    for (const p of t.split(/[;+\n]+|,\s+/)) { const m = p.trim().match(/^(.*?)(\d+(?:[.,]\d+)?)\s*(?:pts?|points?)?$/i); if (m) push(m[1], m[2]); }
+  } else if (/[a-zà-ÿ]/i.test(t)) {
+    const re = /([^\d]*?)\s*(\d+(?:[.,]\d+)?)/g; let m;
+    while ((m = re.exec(t))) push(m[1], m[2]);
+  } else {
+    for (const p of t.split(/\s+/)) push('', p);
+  }
+  return items.map((it, i) => ({ label: it.label || 'Q' + (i + 1), short: 'Q' + (i + 1), max: it.max }));
+}
+let schemeMemo = { text: null, items: [] };
+const scheme = () => { if (schemeMemo.text !== S.scheme) schemeMemo = { text: S.scheme, items: parseScheme(S.scheme) }; return S.pointMode ? schemeMemo.items : []; };
+const schemeTotal = () => scheme().reduce((a, q) => a + q.max, 0);
+const answered = i => S.items[i] != null;
+const firstUnanswered = () => { const n = scheme().length; for (let i = 0; i < n; i++) if (!answered(i)) return i; return n; };
+const its = () => S.items.filter(Boolean);
+const obtained = () => its().reduce((a, i) => a + i.pts, 0);
 // Les pénalités (« moins 1 », sans maximum) ne comptent pas dans le barème.
-const scored = () => S.items.filter(i => !(i.max == null && i.pts < 0));
+const scored = () => its().filter(i => !(i.max == null && i.pts < 0));
 const autoBareme = () => scored().length && scored().every(i => i.max != null) ? scored().reduce((a, i) => a + i.max, 0) : null;
-const usedBareme = () => autoBareme() ?? num(S.bareme);
-const current = () => S.pointMode ? (S.items.length ? compute(obtained(), usedBareme(), num(S.target)) : null)
+const usedBareme = () => scheme().length ? schemeTotal() : (autoBareme() ?? num(S.bareme));
+const current = () => S.pointMode ? (its().length ? compute(obtained(), usedBareme(), num(S.target)) : null)
                                   : compute(num(S.score), num(S.bareme), num(S.target));
 
 /* ================= Classes et élèves ================= */
@@ -659,8 +749,39 @@ async function playKey(key) {
 }
 
 /* ================= Commandes ================= */
+/* Avec un barème : le nombre va à la question en cours ; les valeurs impossibles sont refusées. */
+function assignPoints(v, idx) {
+  const sc = scheme(), n = sc.length;
+  if (v < 0) {   // pénalité, en plus du barème
+    S.items[Math.max(n, S.items.length)] = { id: uid(), pts: v, max: null };
+    save(); render(); said('Pénalité : ' + fmt(v)); return true;
+  }
+  const i = idx ?? ((F.open && F.qi < n) ? F.qi : firstUnanswered());
+  if (i >= n) { said('Toutes les questions sont notées : dis « valide »', false); return false; }
+  const max = sc[i].max;
+  if (v > max) {
+    if (v >= 10 && v / 10 <= max) v = v / 10;   // « 2,5 » transcrit « 25 »
+    else { said(sc[i].short + ' est sur ' + fmt(max) + ' : ' + fmt(v) + ' impossible', false); flashFocus(false); return false; }
+  }
+  S.items[i] = { id: uid(), pts: v, max };
+  if (F.open) {
+    let next = n;
+    for (let k = i + 1; k < n; k++) if (!answered(k)) { next = k; break; }
+    if (next === n) next = firstUnanswered();
+    F.qi = next;
+  }
+  save(); render();
+  said(sc[i].short + (sc[i].label !== sc[i].short ? ' (' + sc[i].label + ')' : '') + ' : ' + fmt(v) + ' / ' + fmt(max));
+  flashFocus(true);
+  return true;
+}
+
 function undoLast() {
-  if (S.pointMode && S.items.length) { S.items.pop(); said('Dernière question retirée'); }
+  if (S.pointMode && scheme().length && its().length) {
+    let last = -1; S.items.forEach((x, i) => { if (x) last = i; });
+    if (last >= 0) { S.items[last] = null; if (F.open) F.qi = Math.min(last, scheme().length); said('Dernière question retirée'); }
+  }
+  else if (S.pointMode && S.items.length) { S.items.pop(); said('Dernière question retirée'); }
   else {
     const last = S.entries.pop();
     if (last) { if (students().includes(last.name)) S.current = last.name; said('Dernière note retirée' + (last.name ? ' (' + last.name + ')' : '')); }
@@ -693,7 +814,10 @@ function handle(text) {
     case 'validate': commitMain(cmd.name); break;
     case 'feedback': if (kbdMode()) focusFeedbackText(); else startFeedback(); break;
     case 'grade':
-      if (S.pointMode) {
+      if (S.pointMode && scheme().length) {
+        if (cmd.name) { const m = matchStudent(cmd.name, students()); if (m) S.current = m; else S.copyName = cmd.name; }
+        assignPoints(cmd.score);
+      } else if (S.pointMode) {
         S.items.push({ id: uid(), pts: cmd.score, max: cmd.bareme ?? null });
         if (cmd.name) { const m = matchStudent(cmd.name, students()); if (m) S.current = m; else S.copyName = cmd.name; }
         save(); render();
@@ -723,6 +847,7 @@ function commitMain(spokenName) {
     audioKey: S.pending.audioKey || null, driveId: null, cls: currentClass()?.name || 'Sans classe', eval: evalName() });
   S.pending = { feedback: '', raw: '', audioKey: null };
   if (S.pointMode) { S.items = []; S.copyName = ''; } else S.score = '';
+  F.qi = 0; F.built = ''; F.half = false;
   let msg = (n ? n + ' : ' : 'Copie enregistrée : ') + fmt(c.r) + ' sur ' + fmt(c.t) + '.';
   if (students().length) { advance(); msg += S.current ? ' Suivant : ' + firstName(S.current) + '.' : ' Toute la classe est corrigée.'; }
   save(); render(); said('✓ ' + msg); toast(msg);
@@ -949,7 +1074,7 @@ function ring(c) {
   return `<div class="ring"><svg viewBox="0 0 180 180"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--b)"/><stop offset="1" stop-color="var(--a)"/></linearGradient></defs>
     <circle cx="90" cy="90" r="${R}" fill="none" stroke="color-mix(in srgb,var(--a) 14%,transparent)" stroke-width="16"/>
     <circle cx="90" cy="90" r="${R}" fill="none" stroke="url(#rg)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - ratio)}" style="transition:stroke-dashoffset .4s"/></svg>
-    <div class="val"><b class="round">${c ? fmt(c.r) : '–'}</b><span>sur ${fmt(num(S.target) ?? 20)}</span></div></div>`;
+    <div class="rv"><b class="round">${c ? fmt(c.r) : '–'}</b><span>sur ${fmt(num(S.target) ?? 20)}</span></div></div>`;
 }
 
 function renderScore() {
@@ -968,17 +1093,32 @@ function renderScore() {
       $('addPts').addEventListener('change', addFromField);
       $('bResetCopy').onclick = () => { S.items = []; S.copyName = ''; save(); render(); said('Copie remise à zéro'); };
     }
+    const sc = scheme();
+    if (sc.length) {
+      const extra = S.items.slice(sc.length).filter(Boolean);
+      $('tiles').innerHTML = sc.map((q, i) => { const it = S.items[i];
+        return `<button class="tile" data-q="${i}" style="cursor:pointer;color:inherit"><div><small>${esc(q.short)}</small><b class="round">${it ? fmt(it.pts) : '–'}</b><i>/${fmt(q.max)}</i></div></button>`; }).join('') +
+        extra.map(it => `<div class="tile"><div><small>Pénalité</small><b class="round" style="color:var(--bad)">${fmt(it.pts)}</b></div></div>`).join('');
+      $('addPts').closest('.tile').hidden = true;
+      $('bResetCopy').disabled = !its().length;
+      $('barBox').dataset.mode = 'scheme';
+      $('barBox').innerHTML = `<b>${fmt(schemeTotal())} points</b><span class="small muted">barème de l’évaluation · touche une question pour la noter</span>`;
+    } else {
+    $('addPts').closest('.tile').hidden = false;
     $('tiles').innerHTML = S.items.map((it, i) => `<div class="tile"><button class="x" data-del="${i}" aria-label="Supprimer">✕</button><div><small>Q${i + 1}</small><b class="round" style="color:${it.pts < 0 ? 'var(--bad)' : 'inherit'}">${fmt(it.pts)}</b>${it.max != null ? `<i>/${fmt(it.max)}</i>` : ''}</div></div>`).join('');
     $('addLbl').textContent = 'Q' + (S.items.length + 1);
     $('bResetCopy').disabled = !S.items.length;
-    const ab = autoBareme();
-    if (ab != null) $('barBox').innerHTML = `<b>${fmt(ab)} points</b><span class="small muted">calculé question par question</span>`;
+    if ($('barBox').dataset.mode === 'scheme') { $('barBox').dataset.mode = ''; $('barBox').innerHTML = ''; }
+    }
+    const ab = sc.length ? null : autoBareme();
+    if (sc.length) { /* barème affiché plus haut */ }
+    else if (ab != null) $('barBox').innerHTML = `<b>${fmt(ab)} points</b><span class="small muted">calculé question par question</span>`;
     else if (!$('inpBar') || $('barBox').dataset.mode !== 'input') {
       $('barBox').dataset.mode = 'input';
       $('barBox').innerHTML = `<input class="inp" id="inpBar" inputmode="decimal" placeholder="ex. 37" style="width:96px"><span class="small muted">ou « 2 sur 3 » à chaque question</span>`;
       $('inpBar').oninput = e => { S.bareme = e.target.value; save(); renderScoreRight(); renderVoice(); };
     }
-    if (ab != null) $('barBox').dataset.mode = 'auto';
+    if (!sc.length && ab != null) $('barBox').dataset.mode = 'auto';
     if ($('inpBar') && document.activeElement !== $('inpBar')) $('inpBar').value = S.bareme;
   } else {
     if (!$('inpScore')) {
@@ -1064,7 +1204,7 @@ function renderDrive() {
   $('xNote').textContent = (driveReady() ? 'Google Drive connecté.' : 'Google Drive non connecté (Réglages).') + (p ? ' ' + p + ' audio(s) à envoyer.' : '');
 }
 
-function render() { applyTheme(); renderTop(); renderStudent(); renderVoice(); renderScore(); renderFeedback(); renderList(); renderDrive(); }
+function render() { applyTheme(); renderTop(); renderScheme(); renderStudent(); renderVoice(); renderScore(); renderFeedback(); renderList(); renderDrive(); renderFocus(); }
 
 function addFromField() {
   const el = $('addPts'), t = el.value.trim();
@@ -1076,6 +1216,194 @@ function addFromField() {
   } else said('Pas compris : « ' + t + ' »', false);
   el.value = ''; save(); render();
 }
+
+/* ================= Barème : carte de configuration ================= */
+function renderScheme() {
+  $('schemeCard').hidden = !S.pointMode;
+  if (!S.pointMode) return;
+  if (document.activeElement !== $('inpScheme')) $('inpScheme').value = S.scheme;
+  const sc = scheme();
+  $('schemePreview').innerHTML = sc.length
+    ? sc.map(q => `<span class="chipq">${esc(q.label)} <b>/${fmt(q.max)}</b></span>`).join(' ') + ` <b style="color:var(--ink)">= ${fmt(schemeTotal())} points</b>`
+    : 'Tape le maximum de chaque question, séparés par des espaces (ex. <b>3 2 5 10</b>), ou avec des noms (<b>Compréhension 5, Grammaire 10</b>).';
+  $('selRecent').innerHTML = '<option value="">Barèmes récents…</option>' + S.recentSchemes.map((r, i) => `<option value="${i}">${esc(r)}</option>`).join('');
+  $('selRecent').hidden = !S.recentSchemes.length;
+  $('selPtsStep').value = String(S.schemeStep);
+  $('bStartFocus').textContent = sc.length ? '▶ Corriger les copies (' + sc.length + ' question' + (sc.length > 1 ? 's' : '') + ')' : '▶ Corriger les copies';
+}
+function rememberScheme() {
+  const t = S.scheme.trim();
+  if (!t || !parseScheme(t).length) return;
+  S.recentSchemes = [t, ...S.recentSchemes.filter(x => x !== t)].slice(0, 8);
+  save(); renderScheme();
+}
+function setScheme(t) {
+  const changed = t !== S.scheme;
+  S.scheme = t;
+  if (changed && its().length) { S.items = []; toast('Barème modifié : copie en cours remise à zéro'); }
+  save(); render();
+}
+
+/* ================= Écran de correction ================= */
+const F = { open: false, qi: 0, half: false, built: '' };
+function openFocus(qi) {
+  if (!scheme().length) { toast('Indique d’abord le barème de l’évaluation'); $('inpScheme').focus(); return; }
+  rememberScheme();
+  unlockTTS();
+  if (document.activeElement) document.activeElement.blur();
+  F.open = true; F.half = false; F.built = '';
+  F.qi = qi ?? firstUnanswered();
+  if (students().length && !S.current) S.current = firstUngraded();
+  $('focus').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  render();
+}
+function closeFocus() {
+  F.open = false; F.built = '';
+  if (V.want && V.mode === 'cmd') { V.want = false; try { V.rec && V.rec.abort(); } catch (_) {} }
+  $('focus').classList.remove('open');
+  document.body.style.overflow = '';
+  render();
+}
+function flashFocus(ok) {
+  if (!F.open) return;
+  const b = $('fBody'); b.classList.remove('flash-ok', 'flash-ko'); void b.offsetWidth; b.classList.add(ok ? 'flash-ok' : 'flash-ko');
+}
+function switchStudent(dir) {
+  const st = students(); if (!st.length) return;
+  if ((its().length || S.pending.feedback.trim() || S.pending.audioKey) &&
+      !confirm('Les points de ' + (S.current || 'cette copie') + ' ne sont pas validés. Changer d’élève quand même ?')) return;
+  const i = st.indexOf(S.current);
+  S.current = st[(i + dir + st.length) % st.length];
+  S.items = []; if (S.pending.audioKey) idbDel(S.pending.audioKey).catch(() => {});
+  S.pending = { feedback: '', raw: '', audioKey: null };
+  F.qi = 0; F.built = ''; save(); render();
+}
+function valuesFor(max) {
+  const step = +S.schemeStep || 0.5, all = [];
+  for (let k = 0; k * step <= max + 1e-9; k++) all.push(Math.round(k * step * 100) / 100);
+  if (all.length <= 16 || step >= 1) return { list: all, halfBtn: false };
+  const ints = []; for (let v = 0; v <= max + 1e-9; v++) ints.push(v);
+  return { list: ints, halfBtn: true };
+}
+function renderFocus() {
+  if (!F.open) return;
+  const sc = scheme(), n = sc.length, st = students();
+  // en-tête
+  const done = st.filter(graded).length;
+  $('fProg').textContent = st.length ? 'Copie ' + Math.min(done + (S.current && !graded(S.current) ? 1 : 0), st.length) + ' / ' + st.length + ' · ' + done + ' corrigée' + (done > 1 ? 's' : '')
+                                     : S.entries.length + ' copie(s) validée(s)';
+  $('fMic').classList.toggle('on', V.listening || V.want);
+  $('fPrev').hidden = $('fNext').hidden = !st.length;
+  if (st.length) {
+    if (!$('fSel')) { $('fName').innerHTML = '<select id="fSel" class="fname round" style="border:0;background:transparent;max-width:100%;text-align:center;appearance:none;-webkit-appearance:none"></select>';
+      $('fSel').onchange = e => { if ((its().length) && !confirm('Points non validés : changer d’élève ?')) { e.target.value = S.current; return; } S.current = e.target.value; S.items = []; F.qi = 0; F.built = ''; save(); render(); }; }
+    $('fSel').innerHTML = '<option value="">Choisis un élève ▾</option>' + st.map(x => `<option value="${esc(x)}">${graded(x) ? '✓ ' : ''}${esc(x)}</option>`).join('');
+    $('fSel').value = S.current;
+  } else if (!$('fNameInp')) {
+    $('fName').innerHTML = '<input id="fNameInp" class="fname round" style="border:0;background:transparent;width:100%;text-align:center;outline:none" placeholder="Nom (facultatif)">';
+    $('fNameInp').oninput = e => { S.copyName = e.target.value; save(); };
+  }
+  if ($('fNameInp') && document.activeElement !== $('fNameInp')) $('fNameInp').value = S.copyName;
+  $('fSub').textContent = (currentClass()?.name || 'Sans classe') + ' · ' + evalName();
+
+  // corps : une question, ou le récapitulatif
+  const mini = sc.map((q, i) => `<button data-fq="${i}" class="${i === F.qi ? 'cur' : ''} ${answered(i) ? 'done' : ''}">${esc(q.short)}<b>${answered(i) ? fmt(S.items[i].pts) : '–'}</b></button>`).join('')
+    + `<button data-fq="${n}" class="${F.qi >= n ? 'cur' : ''}">Total<b>${fmt(obtained())}</b></button>`;
+  if (F.qi < n) {
+    F.built = '';
+    const q = sc[F.qi], { list, halfBtn } = valuesFor(q.max), cur = S.items[F.qi];
+    const add = F.half ? 0.5 : 0;
+    const cols = list.length <= 4 ? 2 : list.length <= 9 ? 3 : 4;
+    $('fBody').innerHTML = `
+      <div class="fq"><span class="qb">${esc(q.short)}</span>${q.label !== q.short ? `<b>${esc(q.label)}</b>` : ''}<span>sur ${fmt(q.max)}</span></div>
+      <div class="vals" style="grid-template-columns:repeat(${cols},1fr);margin-top:12px">
+        ${list.map(v => { const val = Math.min(v + add, q.max); const dis = v + add > q.max + 1e-9;
+          return `<button class="val${cur && cur.pts === val ? ' on' : ''}${add ? ' half' : ''}" data-v="${val}" ${dis ? 'disabled style="opacity:.25"' : ''}>${fmt(val)}</button>`; }).join('')}
+      </div>
+      ${halfBtn ? `<div class="halfbar" style="margin-top:10px"><button class="halfbtn${F.half ? ' on' : ''}" id="fHalf">+ ½ point</button></div>` : ''}
+      <div class="mini" style="margin-top:12px">${mini}</div>
+      <div class="ffoot" style="margin-top:12px">
+        <button id="fBack" ${F.qi === 0 ? 'disabled style="opacity:.35"' : ''}>‹ Question précédente</button>
+        <button id="fSkip">${F.qi === n - 1 ? 'Total ›' : 'Passer ›'}</button>
+      </div>`;
+    return;
+  }
+  // récapitulatif
+  const key = 'sum:' + S.current + ':' + S.entries.length;
+  const c = current(), missing = sc.filter((_, i) => !answered(i)).length;
+  if (F.built !== key || !$('fText')) {
+    F.built = key;
+    $('fBody').innerHTML = `
+      <div class="fsum">
+        <div id="fSumTop"></div>
+        <div class="mini" style="justify-self:stretch">${mini}</div>
+        <div style="justify-self:stretch;display:grid;gap:8px;text-align:left">
+          <div class="lbl">Appréciation (facultatif)</div>
+          <div class="row"><button class="ghost" id="fRec" style="height:52px;flex:1"></button><button class="ghost" id="fPlay" style="height:52px" hidden>▶︎</button></div>
+          <textarea id="fText" placeholder="Écris ou dicte ton commentaire (🎤 du clavier). Dis « valide » à la fin pour enregistrer."></textarea>
+        </div>
+        <button class="big bigok" id="fOK" style="justify-self:stretch">✓ Valider · copie suivante</button>
+        <button class="ghost" id="fBack2" style="justify-self:stretch;height:50px">‹ Revoir les questions</button>
+      </div>`;
+    $('fText').value = S.pending.feedback;
+    $('fText').oninput = e => { S.pending.feedback = e.target.value; save(); clearTimeout(fbTimer); fbTimer = setTimeout(() => {
+      const t = $('fText'); const m = t.value.match(/[\s,.;!?]*(valide[rz]?(?: la copie)?|copie suivante)[\s.!?]*$/i);
+      if (m) { t.value = t.value.slice(0, m.index).trim(); S.pending.feedback = t.value; save(); t.blur(); commitMain(); }
+    }, 1300); };
+  }
+  $('fSumTop').innerHTML = `${ring(c)}
+    <p class="round" style="font-weight:800;margin:6px 0 0;font-size:18px">${fmt(obtained())} / ${fmt(schemeTotal())} points</p>
+    ${missing ? `<p class="warn" style="margin:4px 0">${missing} question${missing > 1 ? 's' : ''} non notée${missing > 1 ? 's' : ''} (comptée${missing > 1 ? 's' : ''} 0)</p>` : ''}
+    <div class="targets" style="margin-top:8px">${['10', '20', '30'].map(v => `<button class="tbtn${num(S.target) === num(v) ? ' on' : ''}" data-ftg="${v}" style="height:44px;min-width:60px;font-size:17px">/${v}</button>`).join('')}</div>`;
+  const rec = V.mode === 'fb';
+  $('fRec').textContent = rec ? '■ Terminer l’enregistrement' : (S.pending.audioKey ? '🎙 Réenregistrer ma voix' : '🎙 Enregistrer ma voix (QR code)');
+  $('fRec').style.background = rec ? '#D62E2E' : ''; $('fRec').style.color = rec ? '#fff' : '';
+  $('fPlay').hidden = !S.pending.audioKey;
+  if (document.activeElement !== $('fText')) $('fText').value = S.pending.feedback;
+  $('fOK').disabled = !c;
+}
+$('fBody').addEventListener('click', e => {
+  const v = e.target.closest('[data-v]'); if (v) { F.half = false; assignPoints(+v.dataset.v, F.qi); return; }
+  const q = e.target.closest('[data-fq]'); if (q) { F.qi = +q.dataset.fq; F.half = false; F.built = ''; render(); return; }
+  const t = e.target.closest('[data-ftg]'); if (t) { S.target = t.dataset.ftg; save(); render(); return; }
+  const id = e.target.closest('button')?.id;
+  if (id === 'fHalf') { F.half = !F.half; renderFocus(); }
+  else if (id === 'fBack') { F.qi = Math.max(0, F.qi - 1); F.half = false; render(); }
+  else if (id === 'fSkip') { F.qi = Math.min(scheme().length, F.qi + 1); F.half = false; render(); }
+  else if (id === 'fBack2') { F.qi = Math.max(0, scheme().length - 1); F.built = ''; render(); }
+  else if (id === 'fRec') { V.mode === 'fb' ? finishFeedback() : startFeedback(); }
+  else if (id === 'fPlay') { S.pending.audioKey && playKey(S.pending.audioKey); }
+  else if (id === 'fOK') { unlockTTS(); commitMain(); }
+});
+$('fClose').onclick = closeFocus;
+$('fPrev').onclick = () => switchStudent(-1);
+$('fNext').onclick = () => switchStudent(1);
+$('fMic').onclick = () => {
+  unlockTTS();
+  if (!SR || V.srBroken) { toast('Dictée indisponible ici : utilise les boutons'); return; }
+  if (V.want) { V.want = false; try { V.rec && V.rec.stop(); } catch (_) {} renderFocus(); return; }
+  V.want = true; startRec(); renderFocus();
+};
+$('bStartFocus').onclick = () => openFocus();
+$('inpScheme').oninput = e => setScheme(e.target.value);
+$('inpScheme').onchange = rememberScheme;
+$('selRecent').onchange = e => { const r = S.recentSchemes[+e.target.value]; if (r != null) { setScheme(r); rememberScheme(); } e.target.value = ''; };
+$('selPtsStep').onchange = e => { S.schemeStep = +e.target.value; save(); render(); };
+
+/* Clavier d'ordinateur : chiffres pour noter, Entrée pour valider, Échap pour quitter */
+let keyBuf = '', keyT = null;
+document.addEventListener('keydown', e => {
+  if (!F.open || e.metaKey || e.ctrlKey || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+  if (e.key === 'Escape') { closeFocus(); return; }
+  if (e.key === 'Enter' && F.qi >= scheme().length) { e.preventDefault(); commitMain(); return; }
+  if (e.key === 'ArrowLeft') { F.qi = Math.max(0, F.qi - 1); render(); return; }
+  if (e.key === 'ArrowRight') { F.qi = Math.min(scheme().length, F.qi + 1); render(); return; }
+  if (/^[0-9.,]$/.test(e.key) && F.qi < scheme().length) {
+    keyBuf += e.key === '.' ? ',' : e.key; clearTimeout(keyT);
+    keyT = setTimeout(() => { const v = num(keyBuf); keyBuf = ''; if (v != null) assignPoints(v, F.qi); }, 650);
+  }
+});
 
 /* ================= Dialogues ================= */
 const closeAll = () => document.querySelectorAll('dialog[open]').forEach(d => d.close());
@@ -1133,7 +1461,10 @@ $('mGlobal').onclick = () => { S.pointMode = false; save(); $('leftScore').inner
 $('selClass').onchange = e => { S.classId = e.target.value; S.current = firstUngraded(); save(); $('whoName').innerHTML = ''; render(); };
 $('inpEval').oninput = e => { S.evaluation = e.target.value; save(); renderStudent(); };
 $('bClassMenu').onclick = () => openClass(currentClass());
-$('leftScore').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) { S.items.splice(+d.dataset.del, 1); save(); render(); } });
+$('leftScore').addEventListener('click', e => {
+  const q = e.target.closest('[data-q]'); if (q) { openFocus(+q.dataset.q); return; }
+  const d = e.target.closest('[data-del]'); if (d) { S.items.splice(+d.dataset.del, 1); save(); render(); }
+});
 $('rightScore').addEventListener('click', e => { const t = e.target.closest('[data-tg]'); if (t) { S.target = t.dataset.tg; save(); render(); } });
 $('fbRec').onclick = () => V.mode === 'fb' ? finishFeedback() : startFeedback();
 /* Mode clavier : on dicte le commentaire dans le cadre ; « valide » à la fin enregistre la copie,
