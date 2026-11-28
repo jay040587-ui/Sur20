@@ -312,6 +312,7 @@ code{font-size:13px;background:var(--line);padding:1px 5px;border-radius:5px;ove
       <select id="selRound" class="inp" style="flex:1"><option value="nearest">le plus proche</option><option value="up">supérieur (bienveillant)</option><option value="down">inférieur</option></select>
     </div></div>
   <div><div class="lbl">Voix</div>
+    <select id="selDict" class="inp" style="margin-top:6px;width:100%"><option value="keyboard">Dictée du clavier (recommandé sur iPhone)</option><option value="app">Micro de l’app (reconnaissance de Safari)</option></select>
     <label class="switch" style="margin-top:8px"><input type="checkbox" id="swSpeak"> Annoncer à voix haute (total, copie enregistrée)</label></div>
   <div><div class="lbl">Google Drive (audios et QR codes)</div>
     <p class="note" style="margin:6px 0">Même dossier que la version Mac : les audios sont rangés dans <b>Dossier › Classe › Évaluation</b>.</p>
@@ -347,7 +348,7 @@ code{font-size:13px;background:var(--line);padding:1px 5px;border-radius:5px;ove
     <div class="step"><div class="n">1</div><div><b>Choisis la classe et l’élève</b><div class="note">Crée une classe avec le bouton ⋯ en collant la liste des élèves. Dis ensuite simplement le prénom (« Lucas ») ou touche l’élève dans la liste.</div></div></div>
     <div class="step"><div class="n">2</div><div><b>Dicte les points, question par question</b><div class="note">Touche le micro blanc puis dis « 2 », « 1 et demi », « 2 sur 3 », « moins 1 ». « annule » retire la dernière question.</div></div></div>
     <div class="step"><div class="n">3</div><div><b>Termine la copie</b><div class="note">« total » annonce le score, « sur 20 » ou « sur 30 » convertit, « appréciation » enregistre ton commentaire, « valide » enregistre et passe à l’élève suivant.</div></div></div>
-    <div class="step"><div class="n">4</div><div><b>Si la dictée intégrée ne marche pas</b><div class="note">Touche le champ blanc de la zone colorée, puis le <b>micro du clavier</b> de l’iPhone : dicte « 2 sur 3 » et valide. Les mêmes phrases marchent.</div></div></div>
+    <div class="step"><div class="n">4</div><div><b>Sur iPhone : la dictée du clavier</b><div class="note">Touche le micro blanc (le clavier s’ouvre), puis le <b>🎤 du clavier</b>, et parle sans t’arrêter : « 2 sur 3 »… « 1 et demi sur 2 »… « total »… « valide ». Chaque phrase est comprise après une courte pause. Touche ailleurs pour fermer le clavier.</div></div></div>
     <div class="step"><div class="n">5</div><div><b>Installer sur l’iPhone</b><div class="note">Dans Safari : bouton Partager › <b>Sur l’écran d’accueil</b>.</div></div></div>
   </div>
   <div class="actions"><button class="big" style="width:auto;padding:0 22px" id="bCloseHelp">C’est parti !</button></div>
@@ -402,7 +403,7 @@ const DEFAULTS = {
   classes: [], classId: '', evaluation: '', entries: [], pointMode: true,
   items: [], bareme: '', target: '20', score: '', current: '', copyName: '',
   pending: { feedback: '', raw: '', audioKey: null },
-  settings: { theme: 'corail', look: 'auto', step: 0.5, rounding: 'nearest', continuous: true, speak: true,
+  settings: { theme: 'corail', look: 'auto', step: 0.5, rounding: 'nearest', continuous: true, speak: true, dictation: '',
               clientId: '', rootFolder: 'Sur 20 - audio' },
   seenHelp: false
 };
@@ -411,6 +412,9 @@ try { S = JSON.parse(localStorage.getItem('sur20web') || 'null'); } catch (e) { 
 S = Object.assign(structuredClone(DEFAULTS), S || {});
 S.settings = Object.assign(structuredClone(DEFAULTS.settings), S.settings || {});
 S.pending = Object.assign(structuredClone(DEFAULTS.pending), S.pending || {});
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (!S.settings.dictation) S.settings.dictation = IS_IOS ? 'keyboard' : 'app';
+const kbdMode = () => S.settings.dictation === 'keyboard';
 const save = () => { try { localStorage.setItem('sur20web', JSON.stringify(S)); } catch (e) {} };
 
 /* ================= Audio stocké (IndexedDB) ================= */
@@ -490,6 +494,7 @@ const V = { rec: null, want: false, listening: false, speaking: false, mode: 'cm
 
 function say(text) {
   if (!S.settings.speak || !('speechSynthesis' in window) || V.mode === 'fb') return;
+  if (document.activeElement === $('kbd') || document.activeElement === $('fbText')) return;   // le clavier entendrait l'app
   V.speaking = true;
   try { V.rec && V.rec.abort(); } catch (e) {}
   const u = new SpeechSynthesisUtterance(text);
@@ -563,6 +568,12 @@ function startRec() {
 function micToggle() {
   unlockTTS();
   if (V.mode === 'fb') { finishFeedback(); return; }
+  if (kbdMode()) {
+    if (document.activeElement === $('kbd')) { $('kbd').blur(); return; }
+    $('kbd').focus();
+    said('Touche maintenant le 🎤 du clavier, puis parle : chaque phrase est comprise après une pause');
+    return;
+  }
   if (!SR || V.srBroken) { $('kbd').focus(); said('Utilise le micro du clavier dans le champ blanc', false); return; }
   if (V.want) { V.want = false; try { V.rec && V.rec.stop(); } catch (e) {} renderVoice(); return; }
   V.want = true; startRec();
@@ -584,8 +595,10 @@ async function startFeedback() {
     V.recorder.ondataavailable = e => { if (e.data && e.data.size) V.chunks.push(e.data); };
     V.recorder.start(1000);
   } catch (e) { V.recorder = null; toast('Micro indisponible pour enregistrer l’audio'); }
-  if (SR && !V.srBroken) { V.want = true; startRec(); armFbTimer(9000); }
-  said('Appréciation : parle librement, puis touche Terminer' + (SR && !V.srBroken ? ' (ou fais une pause)' : ''));
+  const liveText = SR && !V.srBroken && !kbdMode();
+  if (liveText) { V.want = true; startRec(); armFbTimer(9000); }
+  said(liveText ? 'Appréciation : parle librement, puis touche Terminer (ou fais une pause)'
+                : 'J’enregistre ta voix : parle, puis touche Terminer. Le texte, tu le dictes ensuite au clavier dans le cadre.');
   render();
 }
 
@@ -613,7 +626,7 @@ async function finishFeedback() {
   }
   save(); render();
   said(text ? 'Appréciation enregistrée' : (S.pending.audioKey ? 'Audio enregistré (écris ou dicte le texte au clavier)' : 'Appréciation vide'), !!(text || S.pending.audioKey));
-  if (S.settings.continuous && SR && !V.srBroken) { V.want = true; setTimeout(startRec, 300); }
+  if (S.settings.continuous && SR && !V.srBroken && !kbdMode()) { V.want = true; setTimeout(startRec, 300); }
 }
 
 /* Conversion en WAV mono 16 kHz : lu partout (Google Drive sur iPhone compris) */
@@ -907,14 +920,17 @@ function renderVoice() {
   mic.classList.toggle('live', live || V.mode === 'fb');
   mic.classList.toggle('rec', V.mode === 'fb');
   mic.innerHTML = V.mode === 'fb' ? ICON.stop : (live ? ICON.micOn : ICON.mic);
-  $('vTitle').textContent = V.mode === 'fb' ? 'J’enregistre ton appréciation…' : V.speaking ? 'Je te réponds…' : live ? 'Je t’écoute' : 'Touche le micro pour parler';
+  const kbdOn = kbdMode() && document.activeElement === $('kbd');
+  $('vTitle').textContent = V.mode === 'fb' ? 'J’enregistre ton appréciation…' : V.speaking ? 'Je te réponds…'
+    : kbdOn ? 'Dicte avec le 🎤 du clavier' : live ? 'Je t’écoute' : 'Touche le micro pour parler';
+  $('kbd').placeholder = kbdMode() ? 'Touche ici, puis le 🎤 du clavier, et parle…' : 'Ou dicte ici avec le micro du clavier ⏎';
   $('vHint').textContent = nextHint();
   const u = $('vUnderstood');
   u.hidden = !understood.text;
   u.className = 'pill ' + (understood.ok ? 'ok' : 'ko');
   u.querySelector('span').textContent = (understood.ok ? '✓ ' : '? ') + understood.text.replace(/^✓ /, '');
   $('swCont').checked = !!S.settings.continuous;
-  $('vSupport').textContent = !SR ? 'Dictée intégrée indisponible : micro du clavier' : (V.srBroken ? 'Dictée intégrée bloquée ici : micro du clavier' : '');
+  $('vSupport').textContent = kbdMode() ? 'Mode : dictée du clavier' : !SR ? 'Dictée intégrée indisponible : micro du clavier' : (V.srBroken ? 'Dictée intégrée bloquée ici : micro du clavier' : '');
   const chip = (t, act) => act ? `<button class="chip" data-act="${act}">« ${esc(t)} »</button>` : `<span class="chip">« ${esc(t)} »</span>`;
   let html = '';
   if (S.pointMode) {
@@ -1063,7 +1079,7 @@ const closeAll = () => document.querySelectorAll('dialog[open]').forEach(d => d.
 function openSettings() {
   $('swatches').innerHTML = THEMES.map(t => `<button class="sw${t.id === S.settings.theme ? ' on' : ''}" data-theme="${t.id}"><i style="background:linear-gradient(135deg,${t.a},${t.b})"></i>${t.name}</button>`).join('');
   $('selLook').value = S.settings.look; $('selStep').value = String(S.settings.step); $('selRound').value = S.settings.rounding;
-  $('swSpeak').checked = !!S.settings.speak; $('inpClient').value = S.settings.clientId; $('inpRoot').value = S.settings.rootFolder;
+  $('swSpeak').checked = !!S.settings.speak; $('selDict').value = S.settings.dictation; $('inpClient').value = S.settings.clientId; $('inpRoot').value = S.settings.rootFolder;
   renderDrive(); $('dSettings').showModal();
 }
 let editingClass = null;
@@ -1087,7 +1103,23 @@ function openEntry(e) {
 
 /* ================= Événements ================= */
 $('mic').onclick = micToggle;
-$('kbdForm').onsubmit = e => { e.preventDefault(); unlockTTS(); const t = $('kbd').value.trim(); if (t) { setHeard('« ' + t + ' »'); handle(t); } $('kbd').value = ''; };
+/* Dictée du clavier : on traite le texte nouveau après chaque pause, phrase par phrase,
+   sans vider le champ pendant que l'iPhone dicte (sinon la dictée s'interrompt). */
+let kbdDone = 0, kbdTimer = null;
+function processKbd(final) {
+  clearTimeout(kbdTimer);
+  const el = $('kbd'), v = el.value;
+  if (v.length < kbdDone) kbdDone = 0;          // texte corrigé ou effacé : on repart du début
+  const seg = v.slice(kbdDone);
+  kbdDone = v.length;
+  const parts = seg.split(/[!?;\n]+|\.(?!\d)|,\s+/).map(x => x.trim()).filter(Boolean);
+  for (const p of parts) { setHeard('« ' + p + ' »'); handle(p); }
+  if (final) { el.value = ''; kbdDone = 0; }
+}
+$('kbd').addEventListener('input', () => { clearTimeout(kbdTimer); kbdTimer = setTimeout(() => processKbd(false), 1300); });
+$('kbd').addEventListener('focus', () => { kbdDone = $('kbd').value.length; renderVoice(); });
+$('kbd').addEventListener('blur', () => { processKbd(true); renderVoice(); });
+$('kbdForm').onsubmit = e => { e.preventDefault(); unlockTTS(); processKbd(true); };
 $('chips').onclick = e => {
   const b = e.target.closest('[data-act]'); if (!b) return; unlockTTS();
   ({ undo: undoLast, total: announceTotal, sur20: () => { S.target = '20'; save(); render(); announceTotal(); }, fb: startFeedback, valide: () => commitMain() })[b.dataset.act]();
@@ -1127,6 +1159,7 @@ $('selLook').onchange = e => { S.settings.look = e.target.value; save(); applyTh
 $('selStep').onchange = e => { S.settings.step = +e.target.value; save(); render(); };
 $('selRound').onchange = e => { S.settings.rounding = e.target.value; save(); render(); };
 $('swSpeak').onchange = e => { S.settings.speak = e.target.checked; save(); };
+$('selDict').onchange = e => { S.settings.dictation = e.target.value; V.want = false; try { V.rec && V.rec.abort(); } catch (_) {} save(); render(); };
 $('inpClient').oninput = e => { S.settings.clientId = e.target.value.trim(); save(); };
 $('inpRoot').oninput = e => { S.settings.rootFolder = e.target.value; save(); Object.keys(folderCache).forEach(k => delete folderCache[k]); };
 $('bDrive').onclick = driveConnect;
