@@ -486,7 +486,7 @@ function unlockTTS() { if (ttsUnlocked || !('speechSynthesis' in window)) return
 
 /* ================= Voix : reconnaissance ================= */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const V = { rec: null, want: false, listening: false, speaking: false, mode: 'cmd', fbText: '', fbTimer: null, media: null, recorder: null, chunks: [], srBroken: false };
+const V = { rec: null, want: false, listening: false, speaking: false, mode: 'cmd', fbText: '', fbInterim: '', cmdTimer: null, fbTimer: null, media: null, recorder: null, chunks: [], srBroken: false };
 
 function say(text) {
   if (!S.settings.speak || !('speechSynthesis' in window) || V.mode === 'fb') return;
@@ -503,21 +503,41 @@ function startRec() {
   if (!SR || V.speaking) return;
   try { V.rec && V.rec.abort(); } catch (e) {}
   const r = new SR();
-  r.lang = 'fr-FR'; r.interimResults = true; r.maxAlternatives = 1;
+  r.lang = 'fr-FR'; r.interimResults = true; r.maxAlternatives = 3;
   r.continuous = V.mode === 'fb';
+  // Safari sur iPhone confirme rarement la fin d'une phrase : on la traite nous-mêmes après une courte pause.
+  let pending = '', alts = [], handled = false;
+  const flush = () => {
+    clearTimeout(V.cmdTimer);
+    if (handled || !pending.trim()) return;
+    handled = true;
+    // Parmi les transcriptions proposées, on prend la première qui ressemble à une commande.
+    const t = alts.find(a => parseCommand(a) || matchStudent(a, students())) || pending;
+    setHeard('« ' + t.trim() + ' »');
+    handle(t.trim());
+  };
   r.onresult = ev => {
-    let interim = '', fin = '';
-    for (let i = ev.resultIndex; i < ev.results.length; i++) {
-      const t = ev.results[i][0].transcript;
-      if (ev.results[i].isFinal) fin += t; else interim += t;
-    }
     if (V.mode === 'fb') {
+      let interim = '', fin = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) fin += t; else interim += t;
+      }
       if (fin) V.fbText = (V.fbText + ' ' + fin).trim();
       setHeard('✍︎ ' + (V.fbText + ' ' + interim).trim());
+      V.fbInterim = interim;
       armFbTimer(4000);
-    } else {
-      if (interim) setHeard('… ' + interim);
-      if (fin.trim()) { setHeard('« ' + fin.trim() + ' »'); handle(fin.trim()); }
+      return;
+    }
+    const res = ev.results[ev.results.length - 1];
+    alts = Array.from(res).map(a => a.transcript.trim()).filter(Boolean);
+    pending = alts[0] || '';
+    if (!pending) return;
+    if (res.isFinal) { flush(); try { r.stop(); } catch (e) {} }
+    else {
+      setHeard('… ' + pending);
+      clearTimeout(V.cmdTimer);
+      V.cmdTimer = setTimeout(() => { flush(); try { r.stop(); } catch (e) {} }, 1100);
     }
   };
   r.onerror = ev => {
@@ -529,8 +549,9 @@ function startRec() {
   };
   r.onend = () => {
     V.listening = false;
+    if (V.mode === 'cmd') flush();
     const again = V.want && !V.speaking && (V.mode === 'fb' || S.settings.continuous);
-    if (again) setTimeout(() => { if (V.want && !V.speaking) startRec(); }, 200);
+    if (again) setTimeout(() => { if (V.want && !V.speaking) startRec(); }, 150);
     else if (V.mode === 'cmd') V.want = false;
     renderVoice();
   };
@@ -578,7 +599,8 @@ async function finishFeedback() {
   }
   V.media && V.media.getTracks().forEach(t => t.stop());
   V.media = null; V.recorder = null;
-  const text = V.fbText.trim();
+  const text = (V.fbText + ' ' + (V.fbInterim || '')).trim();
+  V.fbInterim = '';
   if (text) { S.pending.raw = text; S.pending.feedback = S.pending.feedback.trim() ? S.pending.feedback.trim() + ' ' + text : text; }
   if (blob && blob.size > 1500) {
     try {

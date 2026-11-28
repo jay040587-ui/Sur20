@@ -78,8 +78,15 @@
     return out;
   }
 
+  // Nombres dits seuls, souvent mal transcrits par la dictée (« deux » → « de », « sept » → « cette »…)
+  const SOLO = { 'de': '2', 'deu': '2', 'eux': '2', 'd': '2', 'cette': '7', 'set': '7', 'sète': '7', 'dis': '10', 'dit': '10',
+                 'neuve': '9', 'hein': '1', 'uns': '1', 'trou': '3', 'quatres': '4', 'sank': '5', 'cinque': '5', 'huitre': '8' };
+
   function parseCommand(text) {
     if (!text || !text.trim()) return null;
+    // Nombre mal transcrit dit seul (« de ») ou avant « sur » (« de sur trois » → « 2 sur trois »)
+    const w = text.trim().toLowerCase().replace(/[.!?,]/g, '').replace(/^(et|euh)\s+/, '').split(/\s+/);
+    if (SOLO[w[0]] && (w.length === 1 || w[1] === 'sur')) { w[0] = SOLO[w[0]]; text = w.join(' '); }
     let t = decimals(wordsToNumbers(tokenize(text)));
     // « moins 1 » → -1
     for (let j = 0; j < t.length - 1; j++) {
