@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sur 20</title>
+<meta name="theme-color" content="#F08A3A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sur 20">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/*
+  VOICE   chaleureux, simple, outil de prof
+  IDEA    la zone voix colorée = un « coach » qui dit quoi dire ensuite
+  PICTURE micro blanc + cercle de note qui se remplit
+  COLOUR  thème choisi (corail par défaut), cartes claires
+  LAYOUT  mobile d'abord ; liste des élèves à droite sur grand écran
+*/
+:root{
+  --a:#ED664A; --b:#FAB352;
+  --bg:#F6F3EE; --card:#FFFFFF; --ink:#1E2433; --muted:#6B7385; --line:rgba(0,0,0,.08);
+  --ok:#2A9E5C; --mid:#E8901F; --bad:#D94545;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-look="light"]){ --bg:#15181F; --card:#1F232C; --ink:#EEF0F4; --muted:#9AA3B5; --line:rgba(255,255,255,.08); color-scheme: dark; }
+}
+:root[data-look="dark"]{ --bg:#15181F; --card:#1F232C; --ink:#EEF0F4; --muted:#9AA3B5; --line:rgba(255,255,255,.08); color-scheme: dark; }
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);
+  background-image:linear-gradient(160deg,color-mix(in srgb,var(--a) 10%,transparent),color-mix(in srgb,var(--b) 5%,transparent) 60%,transparent);
+  min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.round{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) max(14px,env(safe-area-inset-right)) 28px max(14px,env(safe-area-inset-left))}
+
+/* En-tête */
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.badge{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;
+  background:linear-gradient(135deg,var(--a),var(--b));flex:none}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand h1{margin:0;font-size:22px;line-height:1}
+.brand small{color:var(--muted);font-size:12px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
+.iconbtn svg{width:22px;height:22px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar select,.bar input{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px}
+.bar select{flex:1 1 180px}
+.bar input{flex:1 1 200px}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;flex:1 1 260px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;height:36px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--a);color:#fff}
+
+.layout{display:grid;gap:16px}
+@media (min-width:900px){ .layout{grid-template-columns:minmax(0,1fr) 340px;align-items:start} .side{position:sticky;top:12px} }
+.col{display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.ctitle{display:flex;align-items:center;gap:8px;color:var(--a);font-weight:700;margin:0 0 10px}
+.ctitle svg{width:18px;height:18px}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--muted);text-transform:uppercase}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* Élève en cours */
+.student{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.student .who{flex:1 1 220px}
+.student .name{font-size:26px;font-weight:800;line-height:1.15;border:0;background:transparent;width:100%;padding:0;outline:none}
+.student select.name{appearance:none;-webkit-appearance:none;cursor:pointer}
+.prog{flex:0 1 200px;text-align:right}
+progress{width:100%;height:8px;accent-color:var(--a)}
+
+/* Zone voix */
+.voice{color:#fff;border-radius:24px;padding:18px;background:linear-gradient(135deg,var(--a),var(--b));
+  box-shadow:0 12px 28px color-mix(in srgb,var(--a) 35%,transparent)}
+.vtop{display:flex;gap:16px;align-items:center}
+.mic{position:relative;width:84px;height:84px;border-radius:50%;border:0;background:#fff;color:var(--a);flex:none;display:grid;place-items:center;
+  box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.mic svg{width:36px;height:36px}
+.mic.live::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:4px solid rgba(255,255,255,.8);animation:pulse 1.5s ease-out infinite}
+.mic.rec{color:#D62E2E}
+@keyframes pulse{from{transform:scale(1);opacity:1}to{transform:scale(1.45);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mic.live::before{animation:none}}
+.vtitle{font-size:20px;font-weight:800;margin:0 0 4px}
+.vhint{margin:0;opacity:.95;font-size:15px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(0,0,0,.16);font-size:14px;max-width:100%}
+.pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill.ok{background:rgba(255,255,255,.3);font-weight:700}
+#vUnderstood span{white-space:normal}
+#vUnderstood{border-radius:14px}
+.pill.ko{background:rgba(0,0,0,.25);font-weight:700}
+.kbd{display:flex;gap:8px;margin:12px 0 6px}
+.kbd input{flex:1;height:46px;border-radius:14px;border:0;padding:0 14px;background:rgba(255,255,255,.92);color:#1E2433;font-size:17px}
+.kbd button{height:46px;border-radius:14px;border:0;padding:0 14px;background:rgba(0,0,0,.2);color:#fff;font-weight:700}
+.chips{display:grid;gap:8px;margin-top:10px}
+.chiprow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chiprow b{font-size:12px;opacity:.85;min-width:84px;text-transform:uppercase;letter-spacing:.04em}
+.chip{border:0;border-radius:999px;padding:6px 11px;font-size:14px;background:rgba(255,255,255,.16);color:#fff}
+button.chip{background:rgba(255,255,255,.32);font-weight:600}
+.vfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:13px;opacity:.92;flex-wrap:wrap}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.switch input{width:42px;height:24px;appearance:none;-webkit-appearance:none;border-radius:999px;background:rgba(0,0,0,.25);position:relative;margin:0;transition:.2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked{background:rgba(255,255,255,.55)}
+.switch input:checked::after{left:21px}
+.card .switch input{background:var(--line)} .card .switch input:checked{background:var(--a)}
+
+/* Questions + note */
+.score{display:grid;gap:18px}
+@media (min-width:640px){ .score{grid-template-columns:minmax(0,1fr) 220px} }
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.tile{border-radius:14px;min-height:64px;display:grid;place-items:center;text-align:center;background:color-mix(in srgb,var(--a) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--a) 25%,transparent);padding:4px;position:relative}
+.tile small{display:block;color:var(--muted);font-weight:700;font-size:11px}
+.tile b{font-size:22px} .tile i{font-style:normal;color:var(--muted);font-size:14px}
+.tile .x{position:absolute;top:2px;right:4px;border:0;background:transparent;color:var(--muted);font-size:14px;padding:4px}
+.tile.add{background:transparent;border:1.5px dashed color-mix(in srgb,var(--a) 55%,transparent)}
+.tile.add input{width:100%;border:0;background:transparent;text-align:center;font-size:20px;font-weight:700;outline:none}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.inp{height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;padding:0 12px;font-size:17px}
+.ring{position:relative;width:180px;height:180px;margin:0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .val{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .val b{font-size:46px;font-weight:900;line-height:1}
+.ring .val span{color:var(--muted);font-size:14px}
+.targets{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.tbtn{height:36px;min-width:46px;border-radius:10px;border:1px solid var(--line);background:transparent;font-weight:700}
+.tbtn.on{background:var(--a);color:#fff;border-color:var(--a)}
+.tbtn.inp{width:56px;padding:0 6px;text-align:center;font-size:15px}
+.big{width:100%;height:52px;border-radius:14px;border:0;background:var(--a);color:#fff;font-weight:800;font-size:17px}
+.big:disabled{opacity:.4}
+.ghost{height:40px;border-radius:12px;border:1px solid var(--line);background:transparent;padding:0 12px;font-weight:600}
+.ghost:disabled{opacity:.4}
+.warn{color:var(--bad);font-size:13px;text-align:center}
+
+/* Appréciation */
+.fb{display:flex;gap:12px;align-items:stretch}
+.recbtn{width:92px;flex:none;border:0;border-radius:18px;background:var(--a);color:#fff;font-weight:700;display:grid;place-content:center;gap:6px;text-align:center;padding:10px}
+.recbtn svg{width:28px;height:28px;margin:0 auto}
+.recbtn.rec{background:#D62E2E}
+textarea{width:100%;min-height:110px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--a) 6%,transparent);padding:12px;resize:vertical;font-size:16px}
+
+/* Liste des élèves */
+.list{display:grid;gap:2px;max-height:none}
+@media (min-width:900px){ .list{max-height:calc(100vh - 260px);overflow:auto} }
+.st{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;border:0;background:transparent;text-align:left;width:100%}
+.st.cur{background:color-mix(in srgb,var(--a) 16%,transparent)}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800;flex:none}
+.st .nm{flex:1;overflow:hidden}
+.st .nm div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .nm small{color:var(--muted)}
+.gr{padding:3px 9px;border-radius:999px;font-weight:800;font-size:15px}
+.dot{font-size:15px;line-height:1}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+
+/* Dialogues */
+dialog{border:0;border-radius:22px;padding:0;background:var(--card);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.dlg{padding:20px;display:grid;gap:14px;overflow:auto;max-height:calc(100vh - 40px)}
+.dlg h2{margin:0;font-size:21px}
+.dlg .actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.swatches{display:flex;gap:12px;flex-wrap:wrap}
+.sw{border:0;background:transparent;display:grid;gap:4px;justify-items:center;font-size:12px}
+.sw i{width:40px;height:40px;border-radius:50%;display:block}
+.sw.on i{outline:3px solid var(--ink);outline-offset:3px}
+.menu{display:grid;gap:8px}
+.menu button{height:48px;border-radius:14px;border:1px solid var(--line);background:transparent;text-align:left;padding:0 14px;font-weight:600}
+.steps{display:grid;gap:12px}
+.step{display:flex;gap:12px}
+.step .n{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--b));color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.note{font-size:13px;color:var(--muted)}
+code{font-size:13px;background:var(--line);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,22,30,.9);color:#fff;
+  padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center;z-index:9}
+.toast.show{opacity:1}
+
+/* Impression */
+#print{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff !important;color:#000}
+  .wrap,.toast,dialog{display:none !important}
+  #print{display:block}
+  .band{display:flex;gap:16px;align-items:flex-start;border-bottom:1px dashed #999;padding:12px 4px;height:52mm;page-break-inside:avoid;break-inside:avoid}
+  .band .t{flex:1}
+  .band .h{display:flex;justify-content:space-between;font-weight:800;margin-bottom:6px}
+  .band p{margin:0;font-size:11pt;line-height:1.35}
+  .band .q{width:30mm;text-align:center;font-size:7pt}
+  .band .q svg,.lab svg{width:100%;height:auto;display:block}
+  .sheet{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}
+  .lab{border:1px dashed #999;border-radius:2mm;padding:3mm;text-align:center;height:44mm;break-inside:avoid;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5mm}
+  .lab .qq{width:28mm}
+  .lab b{font-size:9pt;line-height:1.1}
+  .lab small{font-size:6.5pt}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="badge round">/20</div>
+      <div><h1 class="round">Sur 20</h1><small>Corriger à la voix</small></div>
+    </div>
+    <button class="iconbtn" id="bHelp" aria-label="Aide" title="Aide">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>
+    </button>
+    <button class="iconbtn" id="bExport" aria-label="Exporter" title="Exporter et imprimer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+    </button>
+    <button class="iconbtn" id="bSettings" aria-label="Réglages" title="Réglages">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="10" r="1.3" fill="currentColor"/><path d="M12 21c-1.5 0-2-1-1.5-2.2.6-1.4 2-1.8 3.5-1.8H16"/></svg>
+    </button>
+  </header>
+
+  <div class="bar">
+    <select id="selClass" aria-label="Classe"></select>
+    <button class="iconbtn" id="bClassMenu" aria-label="Gérer les classes" title="Créer ou modifier une classe">
+      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+    </button>
+    <input id="inpEval" placeholder="Évaluation (ex. Contrôle Unit 3)" aria-label="Évaluation">
+    <div class="seg" role="tablist">
+      <button id="mPoint" class="on">Point par point</button>
+      <button id="mGlobal">Note globale</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="col">
+      <section class="card student">
+        <div class="who">
+          <div class="small muted" id="whoSub"></div>
+          <div id="whoName"></div>
+        </div>
+        <div class="prog" id="whoProg"></div>
+      </section>
+
+      <section class="voice" id="voice">
+        <div class="vtop">
+          <button class="mic" id="mic" aria-label="Micro"></button>
+          <div>
+            <p class="vtitle round" id="vTitle"></p>
+            <p class="vhint" id="vHint"></p>
+          </div>
+        </div>
+        <div class="pills">
+          <div class="pill" id="vHeard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>…</span></div>
+          <div class="pill ok" id="vUnderstood" hidden><span></span></div>
+        </div>
+        <form class="kbd" id="kbdForm" autocomplete="off">
+          <input id="kbd" enterkeyhint="send" placeholder="Ou dicte ici avec le micro du clavier ⏎" aria-label="Commande dictée ou tapée">
+          <button type="submit">OK</button>
+        </form>
+        <div class="chips" id="chips"></div>
+        <div class="vfoot">
+          <label class="switch"><input type="checkbox" id="swCont"> Micro en continu</label>
+          <span id="vSupport"></span>
+        </div>
+      </section>
+
+      <section class="card" id="scoreCard">
+        <div class="score">
+          <div id="leftScore"></div>
+          <div id="rightScore"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <p class="ctitle" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Appréciation</p>
+          <div class="row">
+            <button class="ghost" id="fbPlay" hidden>▶︎ Écouter</button>
+            <button class="ghost" id="fbRaw" hidden>Texte dicté</button>
+            <button class="ghost" id="fbClear">Effacer</button>
+          </div>
+        </div>
+        <div class="fb">
+          <button class="recbtn" id="fbRec"></button>
+          <textarea id="fbText" placeholder="Dis « appréciation » ou touche le bouton, puis parle librement : ta voix est enregistrée (pour le QR code) et transcrite. Tu peux aussi écrire ou dicter ici avec le clavier."></textarea>
+        </div>
+        <p class="note" style="margin:8px 0 0">Astuce iPhone : sélectionne le texte puis <b>Outils d’écriture › Réécrire</b> pour une version plus soignée (Apple Intelligence).</p>
+      </section>
+    </div>
+
+    <aside class="side">
+      <section class="card">
+        <p class="ctitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg>Copies</p>
+        <div id="stats" class="small muted"></div>
+        <div class="list" id="list"></div>
+        <div style="margin-top:10px"><button class="ghost" id="bNewEval" style="width:100%">↺ Nouvelle évaluation…</button></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<!-- Réglages -->
+<dialog id="dSettings"><div class="dlg">
+  <h2 class="round">Réglages</h2>
+  <div><div class="lbl">Couleur</div><div class="swatches" id="swatches" style="margin-top:8px"></div></div>
+  <div><div class="lbl">Apparence</div>
+    <select id="selLook" class="inp" style="margin-top:6px;width:100%"><option value="auto">Automatique</option><option value="light">Clair</option><option value="dark">Sombre</option></select></div>
+  <div><div class="lbl">Arrondi des notes</div>
+    <div class="row" style="margin-top:6px">
+      <select id="selStep" class="inp" style="flex:1"><option value="0.01">au centième</option><option value="0.1">au dixième</option><option value="0.25">au quart de point</option><option value="0.5">au demi-point</option><option value="1">au point</option></select>
+      <select id="selRound" class="inp" style="flex:1"><option value="nearest">le plus proche</option><option value="up">supérieur (bienveillant)</option><option value="down">inférieur</option></select>
+    </div></div>
+  <div><div class="lbl">Voix</div>
+    <label class="switch" style="margin-top:8px"><input type="checkbox" id="swSpeak"> Annoncer à voix haute (total, copie enregistrée)</label></div>
+  <div><div class="lbl">Google Drive (audios et QR codes)</div>
+    <p class="note" style="margin:6px 0">Même dossier que la version Mac : les audios sont rangés dans <b>Dossier › Classe › Évaluation</b>.</p>
+    <input id="inpClient" class="inp" style="width:100%" placeholder="Identifiant client Google (…apps.googleusercontent.com)">
+    <input id="inpRoot" class="inp" style="width:100%;margin-top:8px" placeholder="Nom du dossier Drive (ex. Sur 20 - audio)">
+    <div class="row" style="margin-top:8px"><button class="ghost" id="bDrive">Connecter Google Drive</button><span class="small muted" id="driveState"></span></div>
+  </div>
+  <div><div class="lbl">Données</div>
+    <p class="note" style="margin:6px 0">Tes classes et notes sont enregistrées sur cet appareil. Exporte le tableau après chaque évaluation.</p>
+    <button class="ghost" id="bWipe" style="color:var(--bad)">Tout effacer sur cet appareil…</button></div>
+  <div class="actions"><button class="big" style="width:auto;padding:0 22px" id="bCloseSettings">Fermer</button></div>
+</div></dialog>
+
+<!-- Export -->
+<dialog id="dExport"><div class="dlg">
+  <h2 class="round">Exporter et imprimer</h2>
+  <div class="menu">
+    <button id="xCsv">📊 Tableau Excel (.csv)</button>
+    <button id="xTable">📋 Copier le tableau (Excel, Numbers)</button>
+    <button id="xCol">🧾 Copier la colonne des notes (Pronote)</button>
+    <button id="xBands">✂️ Imprimer les bandeaux (appréciation + QR)</button>
+    <button id="xSheet">🔳 Imprimer la planche de QR codes (24 par page)</button>
+    <button id="xUpload">☁️ Envoyer les audios en attente</button>
+  </div>
+  <p class="note" id="xNote"></p>
+  <div class="actions"><button class="ghost" id="bCloseExport">Fermer</button></div>
+</div></dialog>
+
+<!-- Aide -->
+<dialog id="dHelp"><div class="dlg">
+  <h2 class="round">Corriger à la voix avec Sur 20</h2>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><div><b>Choisis la classe et l’élève</b><div class="note">Crée une classe avec le bouton ⋯ en collant la liste des élèves. Dis ensuite simplement le prénom (« Lucas ») ou touche l’élève dans la liste.</div></div></div>
+    <div class="step"><div class="n">2</div><div><b>Dicte les points, question par question</b><div class="note">Touche le micro blanc puis dis « 2 », « 1 et demi », « 2 sur 3 », « moins 1 ». « annule » retire la dernière question.</div></div></div>
+    <div class="step"><div class="n">3</div><div><b>Termine la copie</b><div class="note">« total » annonce le score, « sur 20 » ou « sur 30 » convertit, « appréciation » enregistre ton commentaire, « valide » enregistre et passe à l’élève suivant.</div></div></div>
+    <div class="step"><div class="n">4</div><div><b>Si la dictée intégrée ne marche pas</b><div class="note">Touche le champ blanc de la zone colorée, puis le <b>micro du clavier</b> de l’iPhone : dicte « 2 sur 3 » et valide. Les mêmes phrases marchent.</div></div></div>
+    <div class="step"><div class="n">5</div><div><b>Installer sur l’iPhone</b><div class="note">Dans Safari : bouton Partager › <b>Sur l’écran d’accueil</b>.</div></div></div>
+  </div>
+  <div class="actions"><button class="big" style="width:auto;padding:0 22px" id="bCloseHelp">C’est parti !</button></div>
+</div></dialog>
+
+<!-- Classe -->
+<dialog id="dClass"><div class="dlg">
+  <h2 class="round" id="classTitle">Nouvelle classe</h2>
+  <input id="className" class="inp" placeholder="Nom de la classe (ex. 5e B)">
+  <div class="note">Colle la liste des élèves : un par ligne, ou une colonne copiée depuis Excel ou Pronote.</div>
+  <textarea id="classList" style="min-height:200px" placeholder="DUPONT Lucas&#10;MARTIN Emma&#10;…"></textarea>
+  <div class="row"><label class="ghost" style="display:inline-flex;align-items:center">📄 Importer un fichier<input type="file" id="classFile" accept=".csv,.txt,text/plain,text/csv" hidden></label><span class="small muted" id="classCount"></span></div>
+  <div class="actions">
+    <button class="ghost" id="bClassDelete" style="color:var(--bad);margin-right:auto" hidden>Supprimer la classe</button>
+    <button class="ghost" id="bClassCancel">Annuler</button>
+    <button class="big" style="width:auto;padding:0 22px" id="bClassSave">Enregistrer</button>
+  </div>
+</div></dialog>
+
+<!-- Appréciation d'une copie déjà validée -->
+<dialog id="dEntry"><div class="dlg">
+  <h2 class="round" id="entryTitle">Appréciation</h2>
+  <textarea id="entryText"></textarea>
+  <div class="row" id="entryAudio"></div>
+  <div class="actions">
+    <button class="ghost" id="bEntryDelete" style="color:var(--bad);margin-right:auto">Supprimer la note</button>
+    <button class="ghost" id="bEntryCancel">Annuler</button>
+    <button class="big" style="width:auto;padding:0 22px" id="bEntrySave">Enregistrer</button>
+  </div>
+</div></dialog>
+
+<div class="toast" id="toast"></div>
+<div id="print"></div>
+
+<script src="parse.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+/* ================= Données ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const THEMES = [
+  { id: 'corail', name: 'Corail', a: '#ED664A', b: '#FAB352' },
+  { id: 'ocean', name: 'Océan', a: '#266BD9', b: '#33C2D6' },
+  { id: 'menthe', name: 'Menthe', a: '#12947A', b: '#80D16B' },
+  { id: 'lavande', name: 'Lavande', a: '#7557DB', b: '#DB7AD6' },
+  { id: 'framboise', name: 'Framboise', a: '#D62E6B', b: '#FA856B' },
+  { id: 'ardoise', name: 'Ardoise', a: '#3B4D69', b: '#7899B8' }
+];
+const DEFAULTS = {
+  classes: [], classId: '', evaluation: '', entries: [], pointMode: true,
+  items: [], bareme: '', target: '20', score: '', current: '', copyName: '',
+  pending: { feedback: '', raw: '', audioKey: null },
+  settings: { theme: 'corail', look: 'auto', step: 0.5, rounding: 'nearest', continuous: true, speak: true,
+              clientId: '', rootFolder: 'Sur 20 - audio' },
+  seenHelp: false
+};
+let S;
+try { S = JSON.parse(localStorage.getItem('sur20web') || 'null'); } catch (e) { S = null; }
+S = Object.assign(structuredClone(DEFAULTS), S || {});
+S.settings = Object.assign(structuredClone(DEFAULTS.settings), S.settings || {});
+S.pending = Object.assign(structuredClone(DEFAULTS.pending), S.pending || {});
+const save = () => { try { localStorage.setItem('sur20web', JSON.stringify(S)); } catch (e) {} };
+
+/* ================= Audio stocké (IndexedDB) ================= */
+let dbp = null;
+const db = () => dbp || (dbp = new Promise((res, rej) => {
+  const r = indexedDB.open('sur20audio', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('a');
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+}));
+const idb = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction('a', mode); const q = fn(tx.objectStore('a')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); };
+const idbPut = (k, v) => idb('readwrite', s => s.put(v, k));
+const idbGet = k => idb('readonly', s => s.get(k));
+const idbDel = k => idb('readwrite', s => s.delete(k));
+
+/* ================= Calculs ================= */
+const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2, useGrouping: false });
+const fmt = v => nf.format(Math.round(v * 100) / 100);
+const num = s => { const v = parseFloat(String(s ?? '').replace(',', '.').trim()); return isNaN(v) ? null : v; };
+function roundTo(v) {
+  const step = +S.settings.step, x = v / step;
+  const n = S.settings.rounding === 'up' ? Math.ceil(x - 1e-9) : S.settings.rounding === 'down' ? Math.floor(x + 1e-9) : Math.round(x + 1e-9);
+  return n * step;
+}
+function compute(s, b, t) {
+  if (s == null || b == null || b <= 0) return null;
+  t = t ?? 20; const raw = s / b * t;
+  return { s, b, t, raw, r: roundTo(raw) };
+}
+const obtained = () => S.items.reduce((a, i) => a + i.pts, 0);
+// Les pénalités (« moins 1 », sans maximum) ne comptent pas dans le barème.
+const scored = () => S.items.filter(i => !(i.max == null && i.pts < 0));
+const autoBareme = () => scored().length && scored().every(i => i.max != null) ? scored().reduce((a, i) => a + i.max, 0) : null;
+const usedBareme = () => autoBareme() ?? num(S.bareme);
+const current = () => S.pointMode ? (S.items.length ? compute(obtained(), usedBareme(), num(S.target)) : null)
+                                  : compute(num(S.score), num(S.bareme), num(S.target));
+
+/* ================= Classes et élèves ================= */
+const currentClass = () => S.classes.find(c => c.id === S.classId) || null;
+const students = () => currentClass()?.students || [];
+const evalName = () => S.evaluation.trim() || ('Évaluation du ' + new Date().toISOString().slice(0, 10));
+const graded = n => S.entries.some(e => e.name === n);
+const firstUngraded = () => students().find(s => !graded(s)) || '';
+function advance() {
+  const st = students(); if (!st.length) return;
+  const start = Math.min(st.indexOf(S.current) + 1, st.length);
+  S.current = [...st.slice(start), ...st.slice(0, start)].find(s => !graded(s)) || '';
+}
+function resolveName(spoken) {
+  if (spoken) return matchStudent(spoken, students()) || spoken;
+  if (students().length) return S.current || null;
+  return S.copyName.trim() || null;
+}
+function rows() {
+  const st = students();
+  if (!st.length) return S.entries.map(e => ({ key: e.id, name: e.name, e }));
+  const r = st.map(s => ({ key: 's-' + s, name: s, e: [...S.entries].reverse().find(e => e.name === s) || null }));
+  return r.concat(S.entries.filter(e => !st.includes(e.name)).map(e => ({ key: e.id, name: e.name, e })));
+}
+
+/* ================= Retour à l'écran ================= */
+let toastT;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+let understood = { text: '', ok: true };
+function said(text, ok = true) { understood = { text, ok }; renderVoice(); }
+function setHeard(t) { $('vHeard').querySelector('span').textContent = t; }
+
+/* ================= Voix : synthèse ================= */
+let frVoice = null;
+function pickVoice() { const v = speechSynthesis.getVoices(); frVoice = v.find(x => x.lang === 'fr-FR' && /Amélie|Thomas|Audrey/i.test(x.name)) || v.find(x => x.lang && x.lang.startsWith('fr')) || null; }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let ttsUnlocked = false;
+function unlockTTS() { if (ttsUnlocked || !('speechSynthesis' in window)) return; ttsUnlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
+
+/* ================= Voix : reconnaissance ================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const V = { rec: null, want: false, listening: false, speaking: false, mode: 'cmd', fbText: '', fbTimer: null, media: null, recorder: null, chunks: [], srBroken: false };
+
+function say(text) {
+  if (!S.settings.speak || !('speechSynthesis' in window) || V.mode === 'fb') return;
+  V.speaking = true;
+  try { V.rec && V.rec.abort(); } catch (e) {}
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'fr-FR'; if (frVoice) u.voice = frVoice;
+  const done = () => { V.speaking = false; if (V.want && V.mode === 'cmd') setTimeout(startRec, 250); renderVoice(); };
+  u.onend = done; u.onerror = done;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function startRec() {
+  if (!SR || V.speaking) return;
+  try { V.rec && V.rec.abort(); } catch (e) {}
+  const r = new SR();
+  r.lang = 'fr-FR'; r.interimResults = true; r.maxAlternatives = 1;
+  r.continuous = V.mode === 'fb';
+  r.onresult = ev => {
+    let interim = '', fin = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const t = ev.results[i][0].transcript;
+      if (ev.results[i].isFinal) fin += t; else interim += t;
+    }
+    if (V.mode === 'fb') {
+      if (fin) V.fbText = (V.fbText + ' ' + fin).trim();
+      setHeard('✍︎ ' + (V.fbText + ' ' + interim).trim());
+      armFbTimer(4000);
+    } else {
+      if (interim) setHeard('… ' + interim);
+      if (fin.trim()) { setHeard('« ' + fin.trim() + ' »'); handle(fin.trim()); }
+    }
+  };
+  r.onerror = ev => {
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+      V.want = false; V.srBroken = true;
+      if (V.mode === 'fb') clearTimeout(V.fbTimer);
+      said('Dictée intégrée indisponible ici : utilise le micro du clavier ↓', false);
+    }
+  };
+  r.onend = () => {
+    V.listening = false;
+    const again = V.want && !V.speaking && (V.mode === 'fb' || S.settings.continuous);
+    if (again) setTimeout(() => { if (V.want && !V.speaking) startRec(); }, 200);
+    else if (V.mode === 'cmd') V.want = false;
+    renderVoice();
+  };
+  V.rec = r;
+  try { r.start(); V.listening = true; } catch (e) { V.listening = false; }
+  renderVoice();
+}
+
+function micToggle() {
+  unlockTTS();
+  if (V.mode === 'fb') { finishFeedback(); return; }
+  if (!SR || V.srBroken) { $('kbd').focus(); said('Utilise le micro du clavier dans le champ blanc', false); return; }
+  if (V.want) { V.want = false; try { V.rec && V.rec.stop(); } catch (e) {} renderVoice(); return; }
+  V.want = true; startRec();
+}
+
+/* ================= Appréciation : enregistrement ================= */
+function armFbTimer(ms) { clearTimeout(V.fbTimer); V.fbTimer = setTimeout(finishFeedback, ms); }
+
+async function startFeedback() {
+  if (V.mode === 'fb') return;
+  unlockTTS();
+  try { speechSynthesis.cancel(); } catch (e) {}
+  V.want = false; try { V.rec && V.rec.abort(); } catch (e) {}
+  V.mode = 'fb'; V.fbText = ''; V.chunks = [];
+  try {
+    V.media = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+    V.recorder = new MediaRecorder(V.media, mime ? { mimeType: mime } : undefined);
+    V.recorder.ondataavailable = e => { if (e.data && e.data.size) V.chunks.push(e.data); };
+    V.recorder.start(1000);
+  } catch (e) { V.recorder = null; toast('Micro indisponible pour enregistrer l’audio'); }
+  if (SR && !V.srBroken) { V.want = true; startRec(); armFbTimer(9000); }
+  said('Appréciation : parle librement, puis touche Terminer' + (SR && !V.srBroken ? ' (ou fais une pause)' : ''));
+  render();
+}
+
+async function finishFeedback() {
+  if (V.mode !== 'fb') return;
+  clearTimeout(V.fbTimer);
+  V.mode = 'cmd'; V.want = false; try { V.rec && V.rec.stop(); } catch (e) {}
+  let blob = null;
+  if (V.recorder && V.recorder.state !== 'inactive') {
+    blob = await new Promise(res => { V.recorder.onstop = () => res(new Blob(V.chunks, { type: V.recorder.mimeType || 'audio/mp4' })); V.recorder.stop(); });
+  }
+  V.media && V.media.getTracks().forEach(t => t.stop());
+  V.media = null; V.recorder = null;
+  const text = V.fbText.trim();
+  if (text) { S.pending.raw = text; S.pending.feedback = S.pending.feedback.trim() ? S.pending.feedback.trim() + ' ' + text : text; }
+  if (blob && blob.size > 1500) {
+    try {
+      const wav = await toWav(blob);
+      const key = uid();
+      await idbPut(key, wav);
+      if (S.pending.audioKey) idbDel(S.pending.audioKey).catch(() => {});
+      S.pending.audioKey = key;
+    } catch (e) { toast('Audio non converti : ' + e.message); }
+  }
+  save(); render();
+  said(text ? 'Appréciation enregistrée' : (S.pending.audioKey ? 'Audio enregistré (écris ou dicte le texte au clavier)' : 'Appréciation vide'), !!(text || S.pending.audioKey));
+  if (S.settings.continuous && SR && !V.srBroken) { V.want = true; setTimeout(startRec, 300); }
+}
+
+/* Conversion en WAV mono 16 kHz : lu partout (Google Drive sur iPhone compris) */
+async function toWav(blob) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  const ab = await blob.arrayBuffer();
+  const audio = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+  ctx.close && ctx.close();
+  const rate = 16000, len = Math.max(1, Math.ceil(audio.duration * rate));
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const off = new OAC(1, len, rate);
+  const src = off.createBufferSource(); src.buffer = audio; src.connect(off.destination); src.start(0);
+  const out = await new Promise(res => { const p = off.startRendering(); if (p && p.then) p.then(res); else off.oncomplete = e => res(e.renderedBuffer); });
+  const data = out.getChannelData(0);
+  const buf = new ArrayBuffer(44 + data.length * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + data.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, data.length * 2, true);
+  for (let i = 0; i < data.length; i++) { const x = Math.max(-1, Math.min(1, data[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7FFF, true); }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+let player = null;
+async function playKey(key) {
+  const b = await idbGet(key); if (!b) { toast('Audio introuvable sur cet appareil'); return; }
+  if (player) player.pause();
+  player = new Audio(URL.createObjectURL(b)); player.play().catch(() => toast('Lecture impossible'));
+}
+
+/* ================= Commandes ================= */
+function undoLast() {
+  if (S.pointMode && S.items.length) { S.items.pop(); said('Dernière question retirée'); }
+  else {
+    const last = S.entries.pop();
+    if (last) { if (students().includes(last.name)) S.current = last.name; said('Dernière note retirée' + (last.name ? ' (' + last.name + ')' : '')); }
+    else said('Rien à annuler', false);
+  }
+  save(); render();
+}
+
+function announceTotal() {
+  const c = current(), b = usedBareme(), o = obtained();
+  let msg = S.pointMode ? fmt(o) + ' point' + (Math.abs(o) >= 2 ? 's' : '') + (b != null ? ' sur ' + fmt(b) : '') : '';
+  if (c) msg += (msg ? '. Soit ' : '') + fmt(c.r) + ' sur ' + fmt(c.t) + '.';
+  if (!msg) msg = 'Pas encore de note.';
+  said(msg); toast(msg); say(msg);
+}
+
+function handle(text) {
+  const cmd = parseCommand(text);
+  if (!cmd) {
+    const m = matchStudent(text, students());
+    if (m) { S.current = m; save(); render(); said('Élève : ' + m); }
+    else said('Pas compris : « ' + text + ' »', false);
+    return;
+  }
+  switch (cmd.type) {
+    case 'undo': undoLast(); break;
+    case 'bareme': S.bareme = fmt(cmd.bareme); save(); render(); said('Barème : ' + fmt(cmd.bareme) + ' points'); break;
+    case 'target': S.target = fmt(cmd.target); save(); render(); said('Note ramenée sur ' + fmt(cmd.target)); if (S.pointMode) announceTotal(); break;
+    case 'total': announceTotal(); break;
+    case 'validate': commitMain(cmd.name); break;
+    case 'feedback': startFeedback(); break;
+    case 'grade':
+      if (S.pointMode) {
+        S.items.push({ id: uid(), pts: cmd.score, max: cmd.bareme ?? null });
+        if (cmd.name) { const m = matchStudent(cmd.name, students()); if (m) S.current = m; else S.copyName = cmd.name; }
+        save(); render();
+        said('Q' + S.items.length + ' : ' + fmt(cmd.score) + (cmd.bareme != null ? ' / ' + fmt(cmd.bareme) : '') + ' point' + (Math.abs(cmd.score) >= 2 ? 's' : ''));
+      } else {
+        if (cmd.bareme != null) S.bareme = fmt(cmd.bareme);
+        if (cmd.target != null) S.target = fmt(cmd.target);
+        S.score = fmt(cmd.score);
+        save(); render();
+        said('Note : ' + fmt(cmd.score) + (cmd.bareme != null ? ' sur ' + fmt(cmd.bareme) : ''));
+        if (S.settings.continuous || cmd.name) commitMain(cmd.name);
+      }
+      break;
+  }
+}
+
+function commitMain(spokenName) {
+  const c = current();
+  if (!c) {
+    const why = S.pointMode ? (S.items.length ? 'Il me manque le barème.' : 'Aucun point pour cette copie.') : 'Il manque la note ou le barème.';
+    said(why, false); say(why); return;
+  }
+  const n = resolveName(spokenName);
+  if (n && students().includes(n)) S.entries = S.entries.filter(e => e.name !== n);
+  const fb = S.pending.feedback.trim();
+  S.entries.push({ id: uid(), name: n || '', s: c.s, b: c.b, t: c.t, r: c.r, feedback: fb || null,
+    audioKey: S.pending.audioKey || null, driveId: null, cls: currentClass()?.name || 'Sans classe', eval: evalName() });
+  S.pending = { feedback: '', raw: '', audioKey: null };
+  if (S.pointMode) { S.items = []; S.copyName = ''; } else S.score = '';
+  let msg = (n ? n + ' : ' : 'Copie enregistrée : ') + fmt(c.r) + ' sur ' + fmt(c.t) + '.';
+  if (students().length) { advance(); msg += S.current ? ' Suivant : ' + firstName(S.current) + '.' : ' Toute la classe est corrigée.'; }
+  save(); render(); said('✓ ' + msg); toast(msg);
+  if (S.pointMode) say(msg);
+  uploadPending(true);
+}
+
+/* ================= Google Drive ================= */
+const DRIVE = { token: null, exp: 0, busy: false };
+try { const t = JSON.parse(localStorage.getItem('sur20token') || 'null'); if (t && t.exp > Date.now()) Object.assign(DRIVE, t); } catch (e) {}
+const driveReady = () => DRIVE.token && Date.now() < DRIVE.exp - 60000;
+const pendingAudios = () => S.entries.filter(e => e.audioKey && !e.driveId);
+
+/* Connexion par redirection (fonctionne aussi dans l'app installée sur l'écran d'accueil) */
+const redirectUri = () => location.origin + location.pathname;
+function driveConnect() {
+  const id = S.settings.clientId.trim();
+  if (!id) { toast('Ajoute d’abord ton identifiant client Google'); $('inpClient').focus(); return; }
+  if (V.mode === 'fb') { toast('Termine d’abord l’appréciation'); return; }
+  const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+    client_id: id, redirect_uri: redirectUri(), response_type: 'token',
+    scope: 'https://www.googleapis.com/auth/drive', include_granted_scopes: 'true', state: 'sur20', prompt: 'select_account'
+  });
+  location.href = url;
+}
+function readTokenFromUrl() {
+  if (!location.hash.includes('access_token')) return;
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('state') !== 'sur20') return;
+  DRIVE.token = h.get('access_token');
+  DRIVE.exp = Date.now() + (+h.get('expires_in') || 3600) * 1000;
+  try { localStorage.setItem('sur20token', JSON.stringify({ token: DRIVE.token, exp: DRIVE.exp })); } catch (e) {}
+  history.replaceState(null, '', location.pathname);
+  setTimeout(() => { toast('Google Drive connecté'); uploadPending(); }, 400);
+}
+readTokenFromUrl();
+if (location.hash.includes('error=') && location.hash.includes('state=sur20')) { history.replaceState(null, '', location.pathname); setTimeout(() => toast('Connexion Google annulée ou refusée'), 400); }
+
+async function gfetch(url, opts = {}) {
+  const r = await fetch(url, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + DRIVE.token }, opts.headers || {}) }));
+  if (!r.ok) { const e = new Error('Drive ' + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+const folderCache = {};
+async function folder(name, parent) {
+  const k = (parent || '*') + '/' + name;
+  if (folderCache[k]) return folderCache[k];
+  const q = "name='" + name.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "' and mimeType='application/vnd.google-apps.folder' and trashed=false" + (parent ? " and '" + parent + "' in parents" : '');
+  const r = await gfetch('https://www.googleapis.com/drive/v3/files?pageSize=5&fields=files(id)&q=' + encodeURIComponent(q));
+  let id = r.files && r.files[0] && r.files[0].id;
+  if (!id) {
+    const c = await gfetch('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(parent ? { name, mimeType: 'application/vnd.google-apps.folder', parents: [parent] } : { name, mimeType: 'application/vnd.google-apps.folder' }) });
+    id = c.id;
+  }
+  return (folderCache[k] = id);
+}
+const safe = s => String(s).replace(/[\/:\\?%*|"<>]/g, '-');
+async function uploadEntry(e) {
+  const blob = await idbGet(e.audioKey);
+  if (!blob) { e.audioKey = null; return false; }
+  const root = await folder(S.settings.rootFolder.trim() || 'Sur 20 - audio', null);
+  const cls = await folder(safe(e.cls || 'Sans classe'), root);
+  const ev = await folder(safe(e.eval || evalName()), cls);
+  const form = new FormData();
+  form.append('metadata', new Blob([JSON.stringify({ name: safe(e.name || 'Copie') + '.wav', parents: [ev] })], { type: 'application/json' }));
+  form.append('file', blob, 'audio.wav');
+  const r = await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body: form });
+  try { await gfetch('https://www.googleapis.com/drive/v3/files/' + r.id + '/permissions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'reader', type: 'anyone' }) }); } catch (_) {}
+  e.driveId = r.id;
+  idbDel(e.audioKey).catch(() => {});   // l'audio est sur Drive : on libère le téléphone
+  e.audioKey = null;
+  save();
+  return true;
+}
+async function uploadPending(quiet) {
+  if (!pendingAudios().length) return;
+  if (!driveReady()) { if (!quiet) { toast('Connecte Google Drive (Réglages)'); } renderDrive(); return; }
+  if (DRIVE.busy) return;
+  DRIVE.busy = true; let n = 0;
+  try {
+    for (const e of pendingAudios()) {
+      try { if (await uploadEntry(e)) n++; }
+      catch (err) { if (err.status === 401) { DRIVE.token = null; toast('Reconnecte Google Drive'); break; } else toast('Envoi impossible : ' + err.message); }
+    }
+  } finally { DRIVE.busy = false; save(); render(); if (n) toast(n + ' audio(s) envoyé(s) sur Google Drive'); }
+}
+const driveLink = id => 'https://drive.google.com/file/d/' + id + '/view';
+
+/* ================= Exports ================= */
+function tableLines(sep) {
+  const cell = t => { const f = String(t || '').replace(/\s*\n\s*/g, ' ').replace(/\t/g, ' '); return sep === ';' && f ? '"' + f.replace(/"/g, '""') + '"' : f; };
+  const head = ['Élève', 'Points obtenus', 'Barème', 'Note', 'Sur', 'Appréciation', 'Audio'].join(sep);
+  return [head].concat(rows().map(r => r.e
+    ? [r.name, fmt(r.e.s), fmt(r.e.b), fmt(r.e.r), fmt(r.e.t), cell(r.e.feedback), r.e.driveId ? driveLink(r.e.driveId) : ''].join(sep)
+    : [r.name, '', '', '', '', '', ''].join(sep)));
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast('Copié !'); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Copié !'); } catch (_) { toast('Copie impossible'); } ta.remove(); }
+}
+async function shareFile(blob, name) {
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function exportCSV() {
+  const blob = new Blob(['﻿' + tableLines(';').join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  shareFile(blob, safe((currentClass()?.name || 'Notes') + ' - ' + evalName()) + '.csv');
+}
+function qrSvg(text) {
+  if (typeof qrcode !== 'function') return '';
+  const q = qrcode(0, 'H'); q.addData(text); q.make();
+  return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+}
+function printBands() {
+  const list = rows().filter(r => r.e && (r.e.feedback || r.e.driveId || r.e.audioKey));
+  if (!list.length) { toast('Aucune appréciation à imprimer'); return; }
+  $('print').innerHTML = list.map(r => `
+    <div class="band"><div class="t"><div class="h"><span>${esc(r.name || 'Copie')}</span><span>${fmt(r.e.r)} / ${fmt(r.e.t)}</span></div>
+    <p>${esc(r.e.feedback || '')}</p></div>
+    ${r.e.driveId ? `<div class="q">${qrSvg(driveLink(r.e.driveId))}Scanne pour écouter mon commentaire</div>` : (r.e.audioKey ? '<div class="q">Audio pas encore envoyé sur Drive</div>' : '')}</div>`).join('');
+  closeAll(); setTimeout(() => window.print(), 300);
+}
+function printSheet() {
+  const list = rows().filter(r => r.e && r.e.driveId);
+  if (!list.length) { toast(pendingAudios().length ? 'Envoie d’abord les audios sur Google Drive' : 'Aucun QR code disponible'); return; }
+  $('print').innerHTML = '<div class="sheet">' + list.map(r => `
+    <div class="lab"><div class="qq">${qrSvg(driveLink(r.e.driveId))}</div><b>${esc(r.name || 'Copie')}</b><small>Scanne pour écouter</small></div>`).join('') + '</div>';
+  closeAll(); setTimeout(() => window.print(), 300);
+}
+
+/* ================= Rendu ================= */
+const ICON = {
+  mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg>',
+  micOn: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
+  wave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>'
+};
+function applyTheme() {
+  const t = THEMES.find(x => x.id === S.settings.theme) || THEMES[0];
+  document.documentElement.style.setProperty('--a', t.a);
+  document.documentElement.style.setProperty('--b', t.b);
+  document.documentElement.dataset.look = S.settings.look;
+  document.querySelector('meta[name="theme-color"]').content = t.a;
+}
+const hue = n => [...n].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
+const initials = n => n.split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
+const gradeColor = r => r < 0.5 ? 'var(--bad)' : r < 0.7 ? 'var(--mid)' : 'var(--ok)';
+
+function renderTop() {
+  $('selClass').innerHTML = '<option value="">Aucune classe (noms libres)</option>' +
+    S.classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${c.students.length})</option>`).join('');
+  $('selClass').value = S.classId;
+  if (document.activeElement !== $('inpEval')) $('inpEval').value = S.evaluation;
+  $('mPoint').classList.toggle('on', S.pointMode);
+  $('mGlobal').classList.toggle('on', !S.pointMode);
+}
+
+function renderStudent() {
+  const st = students();
+  $('whoSub').textContent = (currentClass()?.name || 'Sans classe') + ' · ' + evalName();
+  if (st.length) {
+    if (!$('selWho')) {
+      $('whoName').innerHTML = '<select class="name round" id="selWho" aria-label="Élève en cours"></select>';
+      $('selWho').onchange = e => { S.current = e.target.value; save(); render(); };
+    }
+    $('selWho').innerHTML = '<option value="">Choisis un élève ▾</option>' + st.map(s => `<option value="${esc(s)}">${graded(s) ? '✓ ' : ''}${esc(s)}</option>`).join('');
+    $('selWho').value = S.current;
+    const done = st.filter(graded).length;
+    $('whoProg').innerHTML = `<div class="small" style="font-weight:700">${done} / ${st.length} copies</div><progress max="${st.length}" value="${done}"></progress>`;
+  } else {
+    if (!$('inpWho')) {
+      $('whoName').innerHTML = '<input class="name round" id="inpWho" placeholder="Nom de l’élève (facultatif)">';
+      $('inpWho').oninput = e => { S.copyName = e.target.value; save(); };
+    }
+    if (document.activeElement !== $('inpWho')) $('inpWho').value = S.copyName;
+    $('whoProg').innerHTML = '';
+  }
+}
+
+function nextHint() {
+  if (V.mode === 'fb') return 'Parle librement. Touche Terminer quand tu as fini' + (SR && !V.srBroken ? ' (ou fais une pause de 4 s).' : '.');
+  if (!S.pointMode) return 'Dis par exemple « 25 sur 37 ». Avec un prénom (« Lucas 25 sur 37 »), la note est enregistrée directement.';
+  if (students().length && !S.current) return 'Dis le prénom de l’élève, ou choisis-le dans la liste.';
+  if (!S.items.length) return 'Dis les points de la question 1 : « 2 », « 1 et demi » ou « 2 sur 3 ».';
+  if (usedBareme() == null) return 'Question ' + (S.items.length + 1) + '… Pense au barème : « 2 sur 3 » à chaque question, ou saisis-le plus bas.';
+  if (!S.pending.feedback.trim() && !S.pending.audioKey) return 'Question ' + (S.items.length + 1) + '… ou dis « total », puis « appréciation » pour ton commentaire.';
+  return 'Dis « valide » pour enregistrer la copie et passer à l’élève suivant.';
+}
+
+function renderVoice() {
+  const live = V.listening || V.want;
+  const mic = $('mic');
+  mic.classList.toggle('live', live || V.mode === 'fb');
+  mic.classList.toggle('rec', V.mode === 'fb');
+  mic.innerHTML = V.mode === 'fb' ? ICON.stop : (live ? ICON.micOn : ICON.mic);
+  $('vTitle').textContent = V.mode === 'fb' ? 'J’enregistre ton appréciation…' : V.speaking ? 'Je te réponds…' : live ? 'Je t’écoute' : 'Touche le micro pour parler';
+  $('vHint').textContent = nextHint();
+  const u = $('vUnderstood');
+  u.hidden = !understood.text;
+  u.className = 'pill ' + (understood.ok ? 'ok' : 'ko');
+  u.querySelector('span').textContent = (understood.ok ? '✓ ' : '? ') + understood.text.replace(/^✓ /, '');
+  $('swCont').checked = !!S.settings.continuous;
+  $('vSupport').textContent = !SR ? 'Dictée intégrée indisponible : micro du clavier' : (V.srBroken ? 'Dictée intégrée bloquée ici : micro du clavier' : '');
+  const chip = (t, act) => act ? `<button class="chip" data-act="${act}">« ${esc(t)} »</button>` : `<span class="chip">« ${esc(t)} »</span>`;
+  let html = '';
+  if (S.pointMode) {
+    html += `<div class="chiprow"><b>Questions</b>${chip('2')}${chip('1 et demi')}${chip('2 sur 3')}${chip('moins 1')}${chip('annule', 'undo')}</div>`;
+    html += `<div class="chiprow"><b>Fin de copie</b>${chip('total', 'total')}${chip('sur 20', 'sur20')}${chip('appréciation', 'fb')}${chip('valide', 'valide')}</div>`;
+  } else {
+    html += `<div class="chiprow"><b>Notes</b>${chip('25 sur 37')}${chip('barème 37')}${chip('Lucas 25')}</div>`;
+    html += `<div class="chiprow"><b>Actions</b>${chip('appréciation', 'fb')}${chip('valide', 'valide')}${chip('annule', 'undo')}</div>`;
+  }
+  if (students().length) html += `<div class="chiprow"><b>Élève</b>${chip(firstName(firstUngraded() || students()[0]))}<span class="small" style="opacity:.85">son prénom suffit</span></div>`;
+  $('chips').innerHTML = html;
+}
+
+function ring(c) {
+  const R = 70, C = 2 * Math.PI * R, ratio = c ? Math.max(0, Math.min(1, c.s / c.b)) : 0;
+  return `<div class="ring"><svg viewBox="0 0 180 180"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--b)"/><stop offset="1" stop-color="var(--a)"/></linearGradient></defs>
+    <circle cx="90" cy="90" r="${R}" fill="none" stroke="color-mix(in srgb,var(--a) 14%,transparent)" stroke-width="16"/>
+    <circle cx="90" cy="90" r="${R}" fill="none" stroke="url(#rg)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - ratio)}" style="transition:stroke-dashoffset .4s"/></svg>
+    <div class="val"><b class="round">${c ? fmt(c.r) : '–'}</b><span>sur ${fmt(num(S.target) ?? 20)}</span></div></div>`;
+}
+
+function renderScore() {
+  const c = current();
+  // Partie gauche
+  if (S.pointMode) {
+    if (!$('tiles')) {
+      $('leftScore').innerHTML = `
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <p class="ctitle" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg>Questions</p>
+          <button class="ghost" id="bResetCopy">Recommencer</button></div>
+        <div class="tiles"><div class="tiles" id="tiles" style="display:contents"></div>
+          <div class="tile add"><div style="width:100%"><small id="addLbl"></small><input id="addPts" inputmode="decimal" enterkeyhint="done" placeholder="+" aria-label="Points de la question"></div></div></div>
+        <div class="row" style="margin-top:12px"><span class="lbl">Barème</span><span id="barBox" class="row"></span></div>`;
+      $('addPts').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addFromField(); } });
+      $('addPts').addEventListener('change', addFromField);
+      $('bResetCopy').onclick = () => { S.items = []; S.copyName = ''; save(); render(); said('Copie remise à zéro'); };
+    }
+    $('tiles').innerHTML = S.items.map((it, i) => `<div class="tile"><button class="x" data-del="${i}" aria-label="Supprimer">✕</button><div><small>Q${i + 1}</small><b class="round" style="color:${it.pts < 0 ? 'var(--bad)' : 'inherit'}">${fmt(it.pts)}</b>${it.max != null ? `<i>/${fmt(it.max)}</i>` : ''}</div></div>`).join('');
+    $('addLbl').textContent = 'Q' + (S.items.length + 1);
+    $('bResetCopy').disabled = !S.items.length;
+    const ab = autoBareme();
+    if (ab != null) $('barBox').innerHTML = `<b>${fmt(ab)} points</b><span class="small muted">calculé question par question</span>`;
+    else if (!$('inpBar') || $('barBox').dataset.mode !== 'input') {
+      $('barBox').dataset.mode = 'input';
+      $('barBox').innerHTML = `<input class="inp" id="inpBar" inputmode="decimal" placeholder="ex. 37" style="width:96px"><span class="small muted">ou « 2 sur 3 » à chaque question</span>`;
+      $('inpBar').oninput = e => { S.bareme = e.target.value; save(); renderScoreRight(); renderVoice(); };
+    }
+    if (ab != null) $('barBox').dataset.mode = 'auto';
+    if ($('inpBar') && document.activeElement !== $('inpBar')) $('inpBar').value = S.bareme;
+  } else {
+    if (!$('inpScore')) {
+      $('leftScore').innerHTML = `
+        <p class="ctitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 9h6M9 15h6"/></svg>Note de la copie</p>
+        <div class="lbl">Note obtenue</div><input class="inp" id="inpScore" inputmode="decimal" placeholder="25,5" style="width:100%;margin:6px 0 12px">
+        <div class="lbl">Barème (points)</div><input class="inp" id="inpBar2" inputmode="decimal" placeholder="37" style="width:100%;margin-top:6px">
+        <p class="note">Astuce : dis « barème 37 » une fois, puis seulement les notes.</p>`;
+      $('inpScore').oninput = e => { S.score = e.target.value; save(); renderScoreRight(); };
+      $('inpBar2').oninput = e => { S.bareme = e.target.value; save(); renderScoreRight(); };
+    }
+    if (document.activeElement !== $('inpScore')) $('inpScore').value = S.score;
+    if (document.activeElement !== $('inpBar2')) $('inpBar2').value = S.bareme;
+  }
+  renderScoreRight();
+}
+
+function renderScoreRight() {
+  const c = current();
+  const pts = S.pointMode ? fmt(obtained()) + ' pts' + (usedBareme() != null ? ' / ' + fmt(usedBareme()) : '') : (c ? fmt(c.s) + ' / ' + fmt(c.b) + ' pts' : '');
+  const tg = num(S.target);
+  if (!$('ringBox')) {
+    $('rightScore').innerHTML = `<div id="ringBox"></div><p id="ptsLine" class="round" style="text-align:center;font-weight:700;margin:8px 0 4px"></p>
+      <p id="overLine" class="warn" hidden>Dépasse le barème !</p>
+      <div class="targets" id="targets"></div>
+      <button class="big" id="bValidate" style="margin-top:12px"></button>
+      <p class="note" style="text-align:center;margin:6px 0 0">ou dis « valide »</p>`;
+    $('bValidate').onclick = () => { unlockTTS(); commitMain(); };
+  }
+  $('ringBox').innerHTML = ring(c);
+  $('ptsLine').textContent = pts;
+  $('overLine').hidden = !(c && c.s > c.b);
+  if (!$('tgInp')) {
+    $('targets').innerHTML = ['10', '20', '30'].map(v => `<button class="tbtn" data-tg="${v}">/${v}</button>`).join('') +
+      `<input class="tbtn inp" id="tgInp" inputmode="decimal" aria-label="Autre note maximale">`;
+    $('tgInp').oninput = e => { S.target = e.target.value; save(); renderScoreRight(); };
+  }
+  $('targets').querySelectorAll('[data-tg]').forEach(b => b.classList.toggle('on', num(b.dataset.tg) === tg));
+  if (document.activeElement !== $('tgInp')) $('tgInp').value = S.target;
+  $('bValidate').textContent = S.pointMode ? '✓ Valider la copie' : '✓ Enregistrer la note';
+  $('bValidate').disabled = !c;
+}
+
+function renderFeedback() {
+  const rec = V.mode === 'fb';
+  $('fbRec').className = 'recbtn' + (rec ? ' rec' : '');
+  $('fbRec').innerHTML = (rec ? ICON.stop : ICON.mic) + `<span>${rec ? 'Terminer' : 'Dicter'}</span>`;
+  if (document.activeElement !== $('fbText')) $('fbText').value = S.pending.feedback;
+  $('fbPlay').hidden = !S.pending.audioKey;
+  $('fbRaw').hidden = !S.pending.raw || S.pending.raw === S.pending.feedback;
+}
+
+function renderList() {
+  const r = rows(), st = students();
+  const vals = S.entries.map(e => e.r / e.t * 20);
+  const done = st.length ? st.filter(graded).length + '/' + st.length + ' copies' : S.entries.length + ' copie(s)';
+  $('stats').textContent = done + (vals.length ? ' · moyenne ' + fmt(vals.reduce((a, b) => a + b, 0) / vals.length) + '/20' : '') +
+    (pendingAudios().length ? ' · ' + pendingAudios().length + ' audio(s) à envoyer' : '');
+  if (!r.length) {
+    $('list').innerHTML = `<div class="empty">${S.classes.length ? 'Aucune copie notée pour l’instant.' : 'Crée une classe avec le bouton ⋯ (en haut) en collant la liste de tes élèves, ou corrige sans liste.'}</div>`;
+    return;
+  }
+  $('list').innerHTML = r.map(row => {
+    const e = row.e, cur = row.name && row.name === S.current;
+    const audio = e ? (e.driveId ? '<span class="dot" title="Audio sur Drive" style="color:var(--ok)">●</span>' : e.audioKey ? '<span class="dot" title="Audio à envoyer" style="color:var(--mid)">●</span>' : '') : '';
+    const fbi = e && e.feedback ? '<span class="dot" title="Appréciation">💬</span>' : '';
+    return `<button class="st${cur ? ' cur' : ''}" data-row="${esc(row.key)}">
+      <span class="av" style="background:hsl(${hue(row.name || '?')} 45% 58%)">${esc(initials(row.name || '?'))}</span>
+      <span class="nm"><div style="font-weight:${cur ? 800 : 500}">${esc(row.name || 'Copie sans nom')}</div>
+        <small>${e ? fmt(e.s) + ' / ' + fmt(e.b) + ' pts' : (cur ? 'en cours de correction' : '')}</small></span>
+      ${audio}${fbi}
+      ${e ? `<span class="gr round" style="color:${gradeColor(e.r / e.t)};background:color-mix(in srgb,${gradeColor(e.r / e.t)} 16%,transparent)">${fmt(e.r)}</span>` : ''}
+    </button>`;
+  }).join('');
+}
+
+function renderDrive() {
+  const p = pendingAudios().length;
+  $('driveState').textContent = driveReady() ? 'Connecté ✓' + (p ? ' · ' + p + ' audio(s) en attente' : '') : (p ? p + ' audio(s) en attente' : 'Non connecté');
+  $('xNote').textContent = (driveReady() ? 'Google Drive connecté.' : 'Google Drive non connecté (Réglages).') + (p ? ' ' + p + ' audio(s) à envoyer.' : '');
+}
+
+function render() { applyTheme(); renderTop(); renderStudent(); renderVoice(); renderScore(); renderFeedback(); renderList(); renderDrive(); }
+
+function addFromField() {
+  const el = $('addPts'), t = el.value.trim();
+  if (!t) return;
+  const c = parseCommand(t);
+  if (c && c.type === 'grade') {
+    S.items.push({ id: uid(), pts: c.score, max: c.bareme ?? null });
+    said('Q' + S.items.length + ' : ' + fmt(c.score) + (c.bareme != null ? ' / ' + fmt(c.bareme) : ''));
+  } else said('Pas compris : « ' + t + ' »', false);
+  el.value = ''; save(); render();
+}
+
+/* ================= Dialogues ================= */
+const closeAll = () => document.querySelectorAll('dialog[open]').forEach(d => d.close());
+function openSettings() {
+  $('swatches').innerHTML = THEMES.map(t => `<button class="sw${t.id === S.settings.theme ? ' on' : ''}" data-theme="${t.id}"><i style="background:linear-gradient(135deg,${t.a},${t.b})"></i>${t.name}</button>`).join('');
+  $('selLook').value = S.settings.look; $('selStep').value = String(S.settings.step); $('selRound').value = S.settings.rounding;
+  $('swSpeak').checked = !!S.settings.speak; $('inpClient').value = S.settings.clientId; $('inpRoot').value = S.settings.rootFolder;
+  renderDrive(); $('dSettings').showModal();
+}
+let editingClass = null;
+function openClass(c) {
+  editingClass = c || null;
+  $('classTitle').textContent = c ? 'Modifier la classe' : 'Nouvelle classe';
+  $('className').value = c ? c.name : ''; $('classList').value = c ? c.students.join('\n') : '';
+  $('bClassDelete').hidden = !c; updateClassCount(); $('dClass').showModal();
+}
+function updateClassCount() { $('classCount').textContent = parseList($('classList').value).length + ' élève(s)'; }
+let editingEntry = null;
+function openEntry(e) {
+  editingEntry = e;
+  $('entryTitle').textContent = (e.name || 'Copie') + ' — ' + fmt(e.r) + ' / ' + fmt(e.t);
+  $('entryText').value = e.feedback || '';
+  $('entryAudio').innerHTML = e.driveId ? `<a class="ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="${driveLink(e.driveId)}" target="_blank" rel="noopener">▶︎ Écouter (Google Drive)</a>`
+    : e.audioKey ? '<button class="ghost" id="bEntryPlay">▶︎ Écouter</button><span class="small muted">pas encore envoyé sur Drive</span>' : '<span class="small muted">Pas d’audio</span>';
+  if ($('bEntryPlay')) $('bEntryPlay').onclick = () => playKey(e.audioKey);
+  $('dEntry').showModal();
+}
+
+/* ================= Événements ================= */
+$('mic').onclick = micToggle;
+$('kbdForm').onsubmit = e => { e.preventDefault(); unlockTTS(); const t = $('kbd').value.trim(); if (t) { setHeard('« ' + t + ' »'); handle(t); } $('kbd').value = ''; };
+$('chips').onclick = e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; unlockTTS();
+  ({ undo: undoLast, total: announceTotal, sur20: () => { S.target = '20'; save(); render(); announceTotal(); }, fb: startFeedback, valide: () => commitMain() })[b.dataset.act]();
+};
+$('swCont').onchange = e => { S.settings.continuous = e.target.checked; save(); };
+$('mPoint').onclick = () => { S.pointMode = true; save(); $('leftScore').innerHTML = ''; render(); };
+$('mGlobal').onclick = () => { S.pointMode = false; save(); $('leftScore').innerHTML = ''; render(); };
+$('selClass').onchange = e => { S.classId = e.target.value; S.current = firstUngraded(); save(); $('whoName').innerHTML = ''; render(); };
+$('inpEval').oninput = e => { S.evaluation = e.target.value; save(); renderStudent(); };
+$('bClassMenu').onclick = () => openClass(currentClass());
+$('leftScore').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) { S.items.splice(+d.dataset.del, 1); save(); render(); } });
+$('rightScore').addEventListener('click', e => { const t = e.target.closest('[data-tg]'); if (t) { S.target = t.dataset.tg; save(); render(); } });
+$('fbRec').onclick = () => V.mode === 'fb' ? finishFeedback() : startFeedback();
+$('fbText').oninput = e => { S.pending.feedback = e.target.value; save(); renderVoice(); };
+$('fbPlay').onclick = () => S.pending.audioKey && playKey(S.pending.audioKey);
+$('fbRaw').onclick = () => { S.pending.feedback = S.pending.raw; save(); renderFeedback(); };
+$('fbClear').onclick = () => { if (S.pending.audioKey) idbDel(S.pending.audioKey).catch(() => {}); S.pending = { feedback: '', raw: '', audioKey: null }; save(); render(); };
+$('list').onclick = e => {
+  const b = e.target.closest('[data-row]'); if (!b) return;
+  const row = rows().find(r => r.key === b.dataset.row); if (!row) return;
+  if (row.e && (row.name === S.current || !students().includes(row.name))) { openEntry(row.e); return; }
+  if (students().includes(row.name)) { S.current = row.name; save(); render(); if (row.e) said(row.name + ' a déjà ' + fmt(row.e.r) + ' : touche à nouveau pour voir l’appréciation'); }
+};
+$('bNewEval').onclick = () => {
+  if (!S.entries.length) { S.evaluation = ''; save(); render(); return; }
+  if (confirm('Effacer toutes les notes de la série ?\nPense à exporter le tableau avant. Les classes sont conservées.')) {
+    S.entries.forEach(e => e.audioKey && idbDel(e.audioKey).catch(() => {}));
+    S.entries = []; S.evaluation = ''; S.current = firstUngraded(); save(); render(); toast('Donne un nom à la nouvelle évaluation');
+  }
+};
+$('bHelp').onclick = () => $('dHelp').showModal();
+$('bCloseHelp').onclick = () => $('dHelp').close();
+$('bSettings').onclick = openSettings;
+$('bCloseSettings').onclick = () => $('dSettings').close();
+$('swatches').onclick = e => { const b = e.target.closest('[data-theme]'); if (!b) return; S.settings.theme = b.dataset.theme; save(); applyTheme(); openSettings(); };
+$('selLook').onchange = e => { S.settings.look = e.target.value; save(); applyTheme(); };
+$('selStep').onchange = e => { S.settings.step = +e.target.value; save(); render(); };
+$('selRound').onchange = e => { S.settings.rounding = e.target.value; save(); render(); };
+$('swSpeak').onchange = e => { S.settings.speak = e.target.checked; save(); };
+$('inpClient').oninput = e => { S.settings.clientId = e.target.value.trim(); save(); };
+$('inpRoot').oninput = e => { S.settings.rootFolder = e.target.value; save(); Object.keys(folderCache).forEach(k => delete folderCache[k]); };
+$('bDrive').onclick = driveConnect;
+$('bWipe').onclick = () => {
+  if (!confirm('Effacer toutes les classes, notes et audios enregistrés sur cet appareil ?')) return;
+  localStorage.removeItem('sur20web'); indexedDB.deleteDatabase('sur20audio'); location.reload();
+};
+$('bExport').onclick = () => { renderDrive(); $('dExport').showModal(); };
+$('bCloseExport').onclick = () => $('dExport').close();
+$('xCsv').onclick = exportCSV;
+$('xTable').onclick = () => copyText(tableLines('\t').join('\n'));
+$('xCol').onclick = () => copyText(rows().map(r => r.e ? fmt(r.e.r) : '').join('\n'));
+$('xBands').onclick = printBands;
+$('xSheet').onclick = printSheet;
+$('xUpload').onclick = () => { if (!pendingAudios().length) { toast('Aucun audio en attente'); return; } if (!driveReady()) { closeAll(); openSettings(); toast('Connecte Google Drive'); return; } uploadPending(); };
+$('classList').oninput = updateClassCount;
+$('classFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; const t = await f.text(); $('classList').value = parseList(t).join('\n'); updateClassCount(); e.target.value = ''; };
+$('bClassCancel').onclick = () => $('dClass').close();
+$('bClassSave').onclick = () => {
+  const name = $('className').value.trim(), list = parseList($('classList').value);
+  if (!name) { toast('Donne un nom à la classe'); return; }
+  if (!list.length) { toast('Colle au moins un élève'); return; }
+  if (editingClass) { editingClass.name = name; editingClass.students = list; }
+  else { const c = { id: uid(), name, students: list }; S.classes.push(c); S.classId = c.id; }
+  S.current = firstUngraded(); save(); $('dClass').close(); $('whoName').innerHTML = ''; render();
+};
+$('bClassDelete').onclick = () => {
+  if (!editingClass || !confirm('Supprimer la classe « ' + editingClass.name + ' » ? (les notes restent)')) return;
+  S.classes = S.classes.filter(c => c !== editingClass); S.classId = ''; S.current = ''; save(); $('dClass').close(); $('whoName').innerHTML = ''; render();
+};
+$('bEntryCancel').onclick = () => $('dEntry').close();
+$('bEntrySave').onclick = () => { if (editingEntry) { editingEntry.feedback = $('entryText').value.trim() || null; save(); render(); } $('dEntry').close(); };
+$('bEntryDelete').onclick = () => {
+  if (!editingEntry || !confirm('Supprimer la note de ' + (editingEntry.name || 'cette copie') + ' ?')) return;
+  if (editingEntry.audioKey) idbDel(editingEntry.audioKey).catch(() => {});
+  S.entries = S.entries.filter(e => e !== editingEntry); save(); $('dEntry').close(); render();
+};
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); micToggle(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); commitMain(); }
+});
+window.addEventListener('afterprint', () => { $('print').innerHTML = ''; });
+
+/* ================= Démarrage ================= */
+if (!S.current) S.current = firstUngraded();
+render();
+setHeard(SR ? 'Prêt' : 'Dictée intégrée indisponible : utilise le micro du clavier');
+if (!S.seenHelp) { S.seenHelp = true; save(); $('dHelp').showModal(); }
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
