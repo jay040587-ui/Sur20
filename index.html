@@ -99,6 +99,11 @@ progress{width:100%;height:8px;accent-color:var(--a)}
 .kbd input{flex:1;height:46px;border-radius:14px;border:0;padding:0 14px;background:rgba(255,255,255,.92);color:#1E2433;font-size:17px}
 .kbd button{height:46px;border-radius:14px;border:0;padding:0 14px;background:rgba(0,0,0,.2);color:#fff;font-weight:700}
 .chips{display:grid;gap:8px;margin-top:10px}
+.bonus{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.bonus button{height:50px;min-width:62px;border-radius:14px;border:2px solid var(--a);background:transparent;color:var(--a);font-size:18px;font-weight:800;touch-action:manipulation}
+.bonus button:disabled{opacity:.3}
+.bonus b{min-width:52px;text-align:center;font-size:22px;color:var(--ink)}
+.bonus .lbl{flex-basis:100%;text-align:center}
 .chipq{display:inline-block;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--a) 12%,transparent);color:var(--ink);margin:2px 0}
 .chiprow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .chiprow b{font-size:12px;opacity:.85;min-width:84px;text-transform:uppercase;letter-spacing:.04em}
@@ -363,7 +368,8 @@ code{font-size:13px;background:var(--line);padding:1px 5px;border-radius:5px;ove
     <div class="row" style="margin-top:6px">
       <select id="selStep" class="inp" style="flex:1"><option value="0.01">au centième</option><option value="0.1">au dixième</option><option value="0.25">au quart de point</option><option value="0.5">au demi-point</option><option value="1">au point</option></select>
       <select id="selRound" class="inp" style="flex:1"><option value="nearest">le plus proche</option><option value="up">supérieur (bienveillant)</option><option value="down">inférieur</option></select>
-    </div></div>
+    </div>
+    <label class="switch" style="margin-top:10px"><input type="checkbox" id="swCap"> Plafonner la note au maximum (avec les points bonus)</label></div>
   <div><div class="lbl">Voix</div>
     <select id="selDict" class="inp" style="margin-top:6px;width:100%"><option value="keyboard">Dictée du clavier (recommandé sur iPhone)</option><option value="app">Micro de l’app (reconnaissance de Safari)</option></select>
     <label class="switch" style="margin-top:8px"><input type="checkbox" id="swSpeak"> Annoncer à voix haute (total, copie enregistrée)</label></div>
@@ -470,8 +476,8 @@ const THEMES = [
 const DEFAULTS = {
   classes: [], classId: '', evaluation: '', entries: [], pointMode: true, scheme: '', schemeStep: 0.5, recentSchemes: [],
   items: [], bareme: '', target: '20', score: '', current: '', copyName: '',
-  pending: { feedback: '', raw: '', audioKey: null },
-  settings: { theme: 'corail', look: 'auto', step: 0.5, rounding: 'nearest', continuous: true, speak: true, dictation: '',
+  pending: { feedback: '', raw: '', audioKey: null }, bonus: 0,
+  settings: { theme: 'corail', look: 'auto', step: 0.5, rounding: 'nearest', continuous: true, speak: true, dictation: '', cap: true,
               clientId: '', rootFolder: 'Sur 20 - audio' },
   seenHelp: false
 };
@@ -508,7 +514,8 @@ function roundTo(v) {
 }
 function compute(s, b, t) {
   if (s == null || b == null || b <= 0) return null;
-  t = t ?? 20; const raw = s / b * t;
+  t = t ?? 20; let raw = s / b * t;
+  if (S.settings.cap !== false && raw > t) raw = t;   // bonus : on ne dépasse pas le maximum
   return { s, b, t, raw, r: roundTo(raw) };
 }
 /* Barème de l'évaluation : « 3 2 5 10 » ou « Compréhension 5, Grammaire 10 » */
@@ -538,8 +545,9 @@ const obtained = () => its().reduce((a, i) => a + i.pts, 0);
 const scored = () => its().filter(i => !(i.max == null && i.pts < 0));
 const autoBareme = () => scored().length && scored().every(i => i.max != null) ? scored().reduce((a, i) => a + i.max, 0) : null;
 const usedBareme = () => scheme().length ? schemeTotal() : (autoBareme() ?? num(S.bareme));
-const current = () => S.pointMode ? (its().length ? compute(obtained(), usedBareme(), num(S.target)) : null)
-                                  : compute(num(S.score), num(S.bareme), num(S.target));
+const bonus = () => +S.bonus || 0;
+const current = () => S.pointMode ? (its().length ? compute(obtained() + bonus(), usedBareme(), num(S.target)) : null)
+                                  : (num(S.score) == null ? null : compute(num(S.score) + bonus(), num(S.bareme), num(S.target)));
 
 /* ================= Classes et élèves ================= */
 const currentClass = () => S.classes.find(c => c.id === S.classId) || null;
@@ -776,6 +784,19 @@ function assignPoints(v, idx) {
   return true;
 }
 
+function addBonus(v) {
+  S.bonus = Math.max(0, Math.round((bonus() + v) * 100) / 100);
+  save(); render();
+  said(S.bonus ? 'Bonus : +' + fmt(S.bonus) + ' point' + (S.bonus >= 2 ? 's' : '') : 'Pas de bonus');
+}
+function bonusRow() {
+  return `<div class="bonus"><span class="lbl">Points bonus</span>
+    <button data-bonus="-0.5" ${bonus() ? '' : 'disabled'}>− ½</button>
+    <b class="round">${bonus() ? '+' + fmt(bonus()) : '0'}</b>
+    <button data-bonus="0.5">+ ½</button><button data-bonus="1">+ 1</button></div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-bonus]'); if (b) addBonus(+b.dataset.bonus); });
+
 function undoLast() {
   if (S.pointMode && scheme().length && its().length) {
     let last = -1; S.items.forEach((x, i) => { if (x) last = i; });
@@ -813,6 +834,7 @@ function handle(text) {
     case 'total': announceTotal(); break;
     case 'validate': commitMain(cmd.name); break;
     case 'feedback': if (kbdMode()) focusFeedbackText(); else startFeedback(); break;
+    case 'bonus': if (cmd.value == null) said('Dis par exemple « bonus 1 » ou « bonus un et demi »', false); else addBonus(cmd.value); break;
     case 'grade':
       if (S.pointMode && scheme().length) {
         if (cmd.name) { const m = matchStudent(cmd.name, students()); if (m) S.current = m; else S.copyName = cmd.name; }
@@ -843,11 +865,11 @@ function commitMain(spokenName) {
   const n = resolveName(spokenName);
   if (n && students().includes(n)) S.entries = S.entries.filter(e => e.name !== n);
   const fb = S.pending.feedback.trim();
-  S.entries.push({ id: uid(), name: n || '', s: c.s, b: c.b, t: c.t, r: c.r, feedback: fb || null,
+  S.entries.push({ id: uid(), name: n || '', s: c.s, b: c.b, t: c.t, r: c.r, bonus: bonus(), feedback: fb || null,
     audioKey: S.pending.audioKey || null, driveId: null, cls: currentClass()?.name || 'Sans classe', eval: evalName() });
   S.pending = { feedback: '', raw: '', audioKey: null };
   if (S.pointMode) { S.items = []; S.copyName = ''; } else S.score = '';
-  F.qi = 0; F.built = ''; F.half = false;
+  F.qi = 0; F.built = ''; F.half = false; S.bonus = 0;
   let msg = (n ? n + ' : ' : 'Copie enregistrée : ') + fmt(c.r) + ' sur ' + fmt(c.t) + '.';
   if (students().length) { advance(); msg += S.current ? ' Suivant : ' + firstName(S.current) + '.' : ' Toute la classe est corrigée.'; }
   save(); render(); said('✓ ' + msg); toast(msg);
@@ -940,10 +962,10 @@ const driveLink = id => 'https://drive.google.com/file/d/' + id + '/view';
 /* ================= Exports ================= */
 function tableLines(sep) {
   const cell = t => { const f = String(t || '').replace(/\s*\n\s*/g, ' ').replace(/\t/g, ' '); return sep === ';' && f ? '"' + f.replace(/"/g, '""') + '"' : f; };
-  const head = ['Élève', 'Points obtenus', 'Barème', 'Note', 'Sur', 'Appréciation', 'Audio'].join(sep);
+  const head = ['Élève', 'Points obtenus', 'Barème', 'Bonus', 'Note', 'Sur', 'Appréciation', 'Audio'].join(sep);
   return [head].concat(rows().map(r => r.e
-    ? [r.name, fmt(r.e.s), fmt(r.e.b), fmt(r.e.r), fmt(r.e.t), cell(r.e.feedback), r.e.driveId ? driveLink(r.e.driveId) : ''].join(sep)
-    : [r.name, '', '', '', '', '', ''].join(sep)));
+    ? [r.name, fmt(r.e.s - (r.e.bonus || 0)), fmt(r.e.b), r.e.bonus ? fmt(r.e.bonus) : '', fmt(r.e.r), fmt(r.e.t), cell(r.e.feedback), r.e.driveId ? driveLink(r.e.driveId) : ''].join(sep)
+    : [r.name, '', '', '', '', '', '', ''].join(sep)));
 }
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); toast('Copié !'); }
@@ -1060,7 +1082,7 @@ function renderVoice() {
   let html = '';
   if (S.pointMode) {
     html += `<div class="chiprow"><b>Questions</b>${chip('2')}${chip('1 et demi')}${chip('2 sur 3')}${chip('moins 1')}${chip('annule', 'undo')}</div>`;
-    html += `<div class="chiprow"><b>Fin de copie</b>${chip('total', 'total')}${chip('sur 20', 'sur20')}${chip('appréciation', 'fb')}${chip('valide', 'valide')}</div>`;
+    html += `<div class="chiprow"><b>Fin de copie</b>${chip('total', 'total')}${chip('sur 20', 'sur20')}${chip('appréciation', 'fb')}${chip('bonus 1')}${chip('valide', 'valide')}</div>`;
   } else {
     html += `<div class="chiprow"><b>Notes</b>${chip('25 sur 37')}${chip('barème 37')}${chip('Lucas 25')}</div>`;
     html += `<div class="chiprow"><b>Actions</b>${chip('appréciation', 'fb')}${chip('valide', 'valide')}${chip('annule', 'undo')}</div>`;
@@ -1091,7 +1113,7 @@ function renderScore() {
         <div class="row" style="margin-top:12px"><span class="lbl">Barème</span><span id="barBox" class="row"></span></div>`;
       $('addPts').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addFromField(); } });
       $('addPts').addEventListener('change', addFromField);
-      $('bResetCopy').onclick = () => { S.items = []; S.copyName = ''; save(); render(); said('Copie remise à zéro'); };
+      $('bResetCopy').onclick = () => { S.items = []; S.bonus = 0; S.copyName = ''; save(); render(); said('Copie remise à zéro'); };
     }
     const sc = scheme();
     if (sc.length) {
@@ -1138,11 +1160,13 @@ function renderScore() {
 
 function renderScoreRight() {
   const c = current();
-  const pts = S.pointMode ? fmt(obtained()) + ' pts' + (usedBareme() != null ? ' / ' + fmt(usedBareme()) : '') : (c ? fmt(c.s) + ' / ' + fmt(c.b) + ' pts' : '');
+  const pts = (S.pointMode ? fmt(obtained()) + ' pts' + (usedBareme() != null ? ' / ' + fmt(usedBareme()) : '') : (c ? fmt(c.s - bonus()) + ' / ' + fmt(c.b) + ' pts' : ''))
+    + (bonus() ? ' + ' + fmt(bonus()) + ' bonus' : '');
   const tg = num(S.target);
   if (!$('ringBox')) {
     $('rightScore').innerHTML = `<div id="ringBox"></div><p id="ptsLine" class="round" style="text-align:center;font-weight:700;margin:8px 0 4px"></p>
       <p id="overLine" class="warn" hidden>Dépasse le barème !</p>
+      <div id="bonusBox" style="margin:6px 0 10px"></div>
       <div class="targets" id="targets"></div>
       <button class="big" id="bValidate" style="margin-top:12px"></button>
       <p class="note" style="text-align:center;margin:6px 0 0">ou dis « valide »</p>`;
@@ -1150,7 +1174,8 @@ function renderScoreRight() {
   }
   $('ringBox').innerHTML = ring(c);
   $('ptsLine').textContent = pts;
-  $('overLine').hidden = !(c && c.s > c.b);
+  $('overLine').hidden = !(c && c.s - bonus() > c.b);
+  $('bonusBox').innerHTML = bonusRow();
   if (!$('tgInp')) {
     $('targets').innerHTML = ['10', '20', '30'].map(v => `<button class="tbtn" data-tg="${v}">/${v}</button>`).join('') +
       `<input class="tbtn inp" id="tgInp" inputmode="decimal" aria-label="Autre note maximale">`;
@@ -1191,7 +1216,7 @@ function renderList() {
     return `<button class="st${cur ? ' cur' : ''}" data-row="${esc(row.key)}">
       <span class="av" style="background:hsl(${hue(row.name || '?')} 45% 58%)">${esc(initials(row.name || '?'))}</span>
       <span class="nm"><div style="font-weight:${cur ? 800 : 500}">${esc(row.name || 'Copie sans nom')}</div>
-        <small>${e ? fmt(e.s) + ' / ' + fmt(e.b) + ' pts' : (cur ? 'en cours de correction' : '')}</small></span>
+        <small>${e ? fmt(e.s - (e.bonus || 0)) + ' / ' + fmt(e.b) + ' pts' + (e.bonus ? ' + ' + fmt(e.bonus) + ' bonus' : '') : (cur ? 'en cours de correction' : '')}</small></span>
       ${audio}${fbi}
       ${e ? `<span class="gr round" style="color:${gradeColor(e.r / e.t)};background:color-mix(in srgb,${gradeColor(e.r / e.t)} 16%,transparent)">${fmt(e.r)}</span>` : ''}
     </button>`;
@@ -1275,7 +1300,7 @@ function switchStudent(dir) {
       !confirm('Les points de ' + (S.current || 'cette copie') + ' ne sont pas validés. Changer d’élève quand même ?')) return;
   const i = st.indexOf(S.current);
   S.current = st[(i + dir + st.length) % st.length];
-  S.items = []; if (S.pending.audioKey) idbDel(S.pending.audioKey).catch(() => {});
+  S.items = []; S.bonus = 0; if (S.pending.audioKey) idbDel(S.pending.audioKey).catch(() => {});
   S.pending = { feedback: '', raw: '', audioKey: null };
   F.qi = 0; F.built = ''; save(); render();
 }
@@ -1353,7 +1378,8 @@ function renderFocus() {
     }, 1300); };
   }
   $('fSumTop').innerHTML = `${ring(c)}
-    <p class="round" style="font-weight:800;margin:6px 0 0;font-size:18px">${fmt(obtained())} / ${fmt(schemeTotal())} points</p>
+    <p class="round" style="font-weight:800;margin:6px 0 0;font-size:18px">${fmt(obtained())} / ${fmt(schemeTotal())} points${bonus() ? ' + ' + fmt(bonus()) + ' bonus' : ''}</p>
+    ${bonusRow()}
     ${missing ? `<p class="warn" style="margin:4px 0">${missing} question${missing > 1 ? 's' : ''} non notée${missing > 1 ? 's' : ''} (comptée${missing > 1 ? 's' : ''} 0)</p>` : ''}
     <div class="targets" style="margin-top:8px">${['10', '20', '30'].map(v => `<button class="tbtn${num(S.target) === num(v) ? ' on' : ''}" data-ftg="${v}" style="height:44px;min-width:60px;font-size:17px">/${v}</button>`).join('')}</div>`;
   const rec = V.mode === 'fb';
@@ -1410,7 +1436,7 @@ const closeAll = () => document.querySelectorAll('dialog[open]').forEach(d => d.
 function openSettings() {
   $('swatches').innerHTML = THEMES.map(t => `<button class="sw${t.id === S.settings.theme ? ' on' : ''}" data-theme="${t.id}"><i style="background:linear-gradient(135deg,${t.a},${t.b})"></i>${t.name}</button>`).join('');
   $('selLook').value = S.settings.look; $('selStep').value = String(S.settings.step); $('selRound').value = S.settings.rounding;
-  $('swSpeak').checked = !!S.settings.speak; $('selDict').value = S.settings.dictation; $('inpClient').value = S.settings.clientId; $('inpRoot').value = S.settings.rootFolder;
+  $('swSpeak').checked = !!S.settings.speak; $('swCap').checked = S.settings.cap !== false; $('selDict').value = S.settings.dictation; $('inpClient').value = S.settings.clientId; $('inpRoot').value = S.settings.rootFolder;
   renderDrive(); $('dSettings').showModal();
 }
 let editingClass = null;
@@ -1515,6 +1541,7 @@ $('selLook').onchange = e => { S.settings.look = e.target.value; save(); applyTh
 $('selStep').onchange = e => { S.settings.step = +e.target.value; save(); render(); };
 $('selRound').onchange = e => { S.settings.rounding = e.target.value; save(); render(); };
 $('swSpeak').onchange = e => { S.settings.speak = e.target.checked; save(); };
+$('swCap').onchange = e => { S.settings.cap = e.target.checked; save(); render(); };
 $('selDict').onchange = e => { S.settings.dictation = e.target.value; V.want = false; try { V.rec && V.rec.abort(); } catch (_) {} save(); render(); };
 $('inpClient').oninput = e => { S.settings.clientId = e.target.value.trim(); save(); };
 $('inpRoot').oninput = e => { S.settings.rootFolder = e.target.value; save(); Object.keys(folderCache).forEach(k => delete folderCache[k]); };

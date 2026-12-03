@@ -18,6 +18,7 @@
   const TOTAL = new Set(['total', 'fini', 'finie', 'terminé', 'terminée', 'fin', 'résultat', 'combien']);
   const VALIDATE = new Set(['valide', 'valider', 'validé', 'validée', 'suivante', 'suivant', 'enregistre', 'enregistrer']);
   const FEEDBACK = new Set(['appréciation', 'appreciation', 'appréciations', 'commentaire', 'feedback']);
+  const BONUS = new Set(['bonus', 'bonnus', 'bonu']);
   const isNum = t => typeof t === 'number';
   const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
 
@@ -97,6 +98,7 @@
 
     if (words.some(w => UNDO.has(w))) return { type: 'undo' };
     if (!nums.length && words.some(w => FEEDBACK.has(w))) return { type: 'feedback' };
+    if (words.some(w => BONUS.has(w))) return { type: 'bonus', value: nums.length ? nums[0] : null };
 
     const vi = t.findIndex(x => !isNum(x) && VALIDATE.has(x));
     if (vi >= 0) {
